@@ -1,5 +1,5 @@
 [project]
-name = "serverless-fastapi-rds-template"
+name = "pal-items"
 version = "0.1.0"
 description = "Project template for using FastAPI, DB and deploying by Terraform and Serveless"
 authors = [
