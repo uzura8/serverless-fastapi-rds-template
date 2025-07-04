@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import Depends
-from app.database import get_session
+from app.db.session import get_session
 from app.exceptions import NotFound, AlreadyExists
 from app.models import DoneModel
 from .base import BaseRepository

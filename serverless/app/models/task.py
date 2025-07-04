@@ -9,12 +9,12 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 
 
-from .base import BaseORM
+from app.db.base import Base
 from app.schemas.task import TaskSchema
 from app.schemas.done import DoneSchema
 
 
-class TaskModel(BaseORM):
+class TaskModel(Base):
     __tablename__ = 'tasks'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -64,7 +64,7 @@ class TaskModel(BaseORM):
         # done は別テーブル（DoneModel）で管理しているので、このメソッドでは触らない
 
 
-class DoneModel(BaseORM):
+class DoneModel(Base):
     __tablename__ = "dones"
 
     # id を外部キーかつ主キーに

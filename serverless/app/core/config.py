@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     MYSQL_DBNAME: str = ''
 
     ENABLE_SQL_LOG: bool = False
-    TABLE_TO_CHECK_DB_EXIST: str = 'tasks'
+    TABLE_TO_CHECK_DB_EXIST: str = 'item'
 
     @computed_field  # type: ignore[prop-decorator]
     @property

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from app.core.config import settings
 from app.exceptions import AppException
-from app.models import BaseORM
+from app.db.base import Base
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +51,7 @@ async def create_database_if_not_exist() -> None:
         if not inspect(sync_conn.engine).has_table(
             settings.TABLE_TO_CHECK_DB_EXIST
         ):
-            BaseORM.metadata.create_all(
+            Base.metadata.create_all(
                 sync_conn.engine
             )
 

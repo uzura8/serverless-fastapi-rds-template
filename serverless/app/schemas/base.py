@@ -10,5 +10,5 @@ class BaseSchema(_BaseModel):
         from_attributes=True,  # 辞書ではなく .属性 で持っているデータを直接パース可能にする
         alias_generator=to_camel,  # jsonのキーをキャメルケースに変換
         populate_by_name=True,  # スネークケースでも値を受け付ける
-        strict=True
+        # strict=True
     )

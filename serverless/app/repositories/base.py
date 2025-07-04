@@ -1,4 +1,5 @@
-from typing import Generic, Type, TypeVar, Optional
+from typing import Generic, Type, TypeVar, Optional, Dict, Any
+from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.future import select
@@ -20,6 +21,16 @@ class BaseRepository(Generic[ModelType, SchemaType]):
         self.model = model
         self.session = session
 
+        # モデル定義からカラム名一覧を掘っておく
+        mapper = inspect(self.model)
+        self._valid_fields = {attr.key for attr in mapper.mapper.column_attrs}
+
+    def _filter_payload(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        モデルに定義されたカラムだけを抽出する。
+        """
+        return {k: v for k, v in data.items() if k in self._valid_fields}
+
     async def commit_and_refresh(self, instance: ModelType) -> ModelType:
         """
         1) トランザクションをコミット
@@ -29,8 +40,10 @@ class BaseRepository(Generic[ModelType, SchemaType]):
            - それ以外 → DatabaseError
         3) コミット成功なら session.refresh → インスタンスを返す
         """
+        # flush vs commit を切り替え
+        action = self.session.flush if self.session.in_transaction() else self.session.commit
         try:
-            await self.session.commit()
+            await action()
         except IntegrityError as e:
             await self.session.rollback()
             orig = e.orig
@@ -97,13 +110,20 @@ class BaseRepository(Generic[ModelType, SchemaType]):
         result = await self.session.execute(query)
         return result.scalars().all()
 
-    async def create(self, schema: SchemaType) -> ModelType:
+    async def create(
+        self,
+        schema_or_dict: SchemaType | dict[str, Any]
+    ) -> ModelType:
         """
         schema.model_dump() で dict を取り出し、
         model のコンストラクタに展開する。
         """
-        data = schema.model_dump(exclude_unset=True)  # or .dict()
-        new_record = self.model(**data)               # <- モデル層にスキーマ依存なし
+        if isinstance(schema_or_dict, dict):
+            data = schema_or_dict
+        else:
+            data = schema_or_dict.model_dump(exclude_unset=True)
+
+        new_record = self.model(**data)
         self.session.add(new_record)
         return await self.commit_and_refresh(new_record)
 

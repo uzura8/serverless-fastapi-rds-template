@@ -1,6 +1,6 @@
 from typing import Optional
 from fastapi import Depends
-from app.database import get_session
+from app.db.session import get_session
 from app.models import TaskModel, DoneModel
 from app.schemas.task import TaskCreateSchema, TaskSchema
 from sqlalchemy import select

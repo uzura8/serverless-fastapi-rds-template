@@ -4,9 +4,9 @@ from httpx._transports.asgi import ASGITransport
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 
-from app.database import get_session     # DI 用プロバイダー
+from app.db.session import get_session     # DI 用プロバイダー
 from app.main import app
-from app.models.base import BaseORM     # DeclarativeBase
+from app.db.base import Base     # DeclarativeBase
 
 # in-memory SQLite
 ASYNC_DB_URL = "sqlite+aiosqlite:///:memory:"
@@ -24,10 +24,10 @@ AsyncSessionLocal = sessionmaker(
 @pytest_asyncio.fixture(scope="module", autouse=True)
 async def setup_database():
     async with engine.begin() as conn:
-        await conn.run_sync(BaseORM.metadata.create_all)
+        await conn.run_sync(Base.metadata.create_all)
     yield
     async with engine.begin() as conn:
-        await conn.run_sync(BaseORM.metadata.drop_all)
+        await conn.run_sync(Base.metadata.drop_all)
 
 # テスト用セッション
 

@@ -1,8 +1,6 @@
 from fastapi import APIRouter
 # from fastapi.security import APIKeyHeader
 
-from .tasks.views import router as task_router
-
 # async def get_api_key(
 #     api_key_header: str = Security(APIKeyHeader(
 #         name='APP-API-KEY', auto_error=True)),
@@ -13,4 +11,3 @@ from .tasks.views import router as task_router
 # router = APIRouter(dependencies=[Depends(get_api_key)])
 
 router = APIRouter()
-router.include_router(task_router)

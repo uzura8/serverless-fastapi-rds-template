@@ -44,3 +44,4 @@ htmlcov
 /develop/var/*
 /develop/fixtures/*
 /develop/memo.txt
+/var/*

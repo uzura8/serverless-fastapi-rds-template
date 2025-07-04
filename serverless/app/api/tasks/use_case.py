@@ -1,6 +1,6 @@
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.database import get_session
+from app.db.session import get_session
 from app.exceptions import NotFound
 from app.schemas.task import TaskSchema
 from app.repositories import TaskRepository

@@ -1,4 +1,4 @@
-# Sample FastAPI App
+# Pal Items
 
 Constructed by
 
@@ -61,7 +61,7 @@ Install python packages
 ```bash
 # At project root dir
 cd (project_root/)serverless
-poetry install --without dev
+poetry install --no-root --without dev
 ```
 
 You need to install Poetry to manage python packages.
@@ -273,7 +273,7 @@ Build Docker container and start
 
 ```bash
 cd (project_root/)serverless
-poetry shell
+source .venv/bin/activate
 uvicorn app.main:app --reload
 ```
 
@@ -285,6 +285,13 @@ API document is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/
 ```bash
 cd (project_root/)serverless
 npx sls invoke local --function funcName --data param
+```
+
+### DB Migration
+
+```bash
+cd (project_root/)serverless
+# Under construction
 ```
 
 ### Test
