@@ -1,18 +1,14 @@
-from typing import Optional, TYPE_CHECKING
+from typing import Optional
 from sqlalchemy import (
     String,
     Text,
     Integer,
     Enum,
-    # ForeignKey,
 )
-from sqlalchemy.orm import relationship, Mapped, mapped_column, validates
+from sqlalchemy.orm import Mapped, mapped_column, validates
 from app.utils.string import to_singlebyte
 from app.db.base import Base
 from .enums import DelivTempType
-
-if TYPE_CHECKING:
-    from . import PlanningCatalogItemModel
 
 
 class ItemModel(Base):
@@ -49,17 +45,6 @@ class ItemModel(Base):
         String(8), nullable=True, comment="最後に出品された企画回")
     last_planning_catalog_code: Mapped[Optional[str]] = mapped_column(
         String(3), nullable=True, comment="最後に出品された企画回のカタログコード")
-
-    # PlanningCatalogItemModel との 1:N
-    # planning_catalog_items: Mapped[list['PlanningCatalogItemModel']] = relationship(
-    #     back_populates='item',
-    #     cascade='all, delete-orphan'
-    # )
-    planning_catalog_items: Mapped[list["PlanningCatalogItemModel"]] = relationship(
-        "PlanningCatalogItemModel",
-        back_populates="item",
-        cascade="all, delete-orphan"
-    )
 
     @validates('label_for_printing')
     def _normalize_label(self, key: str, value: str) -> str:

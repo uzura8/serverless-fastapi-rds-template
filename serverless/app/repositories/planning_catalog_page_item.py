@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .base import BaseRepository
 
 
-# planning_catalog_page_item
 class PlanningCatalogPageItemRepository(
     BaseRepository[PlanningCatalogPageItemModel, PlanningCatalogPageItemSchema]
 ):

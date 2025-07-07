@@ -1,16 +1,11 @@
-# from typing import TYPE_CHECKING
 from sqlalchemy import (
     String,
     Integer,
     Float,
     ForeignKey,
-    # UniqueConstraint
 )
 from sqlalchemy.orm import Mapped, mapped_column, validates
 from app.db.base import Base
-
-# if TYPE_CHECKING:
-#     from . import PlanningCatalogPageModel, PlanningCatalogItemModel
 
 
 class PlanningCatalogPageItemModel(Base):
@@ -18,14 +13,14 @@ class PlanningCatalogPageItemModel(Base):
 
     planning_catalog_page_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey('planning_catalog_page.id'),
+        ForeignKey('planning_catalog_page.id', ondelete='CASCADE'),
         primary_key=True,
         nullable=False,
         comment="planning_catalog_page.id への FK"
     )
     planning_catalog_item_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey('planning_catalog_item.id'),
+        ForeignKey('planning_catalog_item.id', ondelete='CASCADE'),
         primary_key=True,
         nullable=False,
         comment="planning_catalog_item.id への FK"
@@ -51,16 +46,6 @@ class PlanningCatalogPageItemModel(Base):
         nullable=True,
         comment="掲載位置 Y軸（コマ数）"
     )
-
-    # # 双方向リレーション（必要に応じて）
-    # page: Mapped["PlanningCatalogPageModel"] = relationship(
-    #     "PlanningCatalogPageModel",
-    #     back_populates="items"
-    # )
-    # item: Mapped["PlanningCatalogItemModel"] = relationship(
-    #     "PlanningCatalogItemModel",
-    #     back_populates="pages"
-    # )
 
     @validates('slot_size')
     def _compute_slot_area(self, key: str, value: str | None) -> str | None:

@@ -3,9 +3,6 @@ from sqlalchemy import String, Integer, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
-# if TYPE_CHECKING:
-#     from . import PlanningCatalogModel
-
 
 class CatalogContentModel(Base):
     __tablename__ = 'catalog_content'
@@ -13,18 +10,13 @@ class CatalogContentModel(Base):
         UniqueConstraint(
             'planning_catalog_id',
             'name',
-            name='uq_catalog_content_planning_catalog_id_name'
+            name='catalog_content_planning_catalog_id_name_uq'
         ),
     )
 
     id: Mapped[int] = mapped_column(
         Integer, primary_key=True, autoincrement=True)
+    planning_catalog_id: Mapped[int] = mapped_column(
+        ForeignKey('planning_catalog.id', ondelete='CASCADE'), nullable=False)
     name: Mapped[Optional[str]] = mapped_column(
         String(128), nullable=False, comment="カタログ見出し")
-    planning_catalog_id: Mapped[int] = mapped_column(
-        ForeignKey('planning_catalog.id'), nullable=False)
-
-    # planning_catalog: Mapped["PlanningCatalogModel"] = relationship(
-    #     "PlanningCatalogModel",
-    #     back_populates="contents"
-    # )

@@ -19,7 +19,7 @@ class PlanningCatalogItemRepository(BaseRepository[
     async def upsert(self, data: dict[str, Any], is_flush: bool = False) -> PlanningCatalogItemModel:
         stmt = select(PlanningCatalogItemModel).where(
             PlanningCatalogItemModel.planning_catalog_id == data["planning_catalog_id"],
-            PlanningCatalogItemModel.item_code == data["item_code"],
+            PlanningCatalogItemModel.catalog_item_code == data["catalog_item_code"],
         )
         result = await self.session.execute(stmt)
 

@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .base import BaseRepository
 
 
-# planning_catalog_page
 class PlanningCatalogPageRepository(BaseRepository[PlanningCatalogPageModel, PlanningCatalogPageSchema]):
     def __init__(self, session: AsyncSession = Depends(get_session)):
         super().__init__(PlanningCatalogPageModel, session)

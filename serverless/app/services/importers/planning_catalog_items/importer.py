@@ -13,6 +13,7 @@ from app.repositories import (
     CatalogContentRepository,
     PlanningCatalogRepository,
     PlanningCatalogItemRepository,
+    PlanningCatalogItemDetailRepository,
     PlanningCatalogPageItemRepository,
     CatalogContentPlanningCatalogPageRepository,
     PlanningCatalogPageRepository,
@@ -45,6 +46,7 @@ class PlanningCatalogItemsImporter:
         self.cat_cont_repo = None  # CatalogContentRepository
         self.plan_cat_repo = None  # PlanningCatalogRepository
         self.plan_cat_item_repo = None  # PlanningCatalogItemRepository
+        self.plan_cat_item_detail_repo = None  # PlanningCatalogItemDetailRepository
         self.plan_cat_page_repo = None  # PlanningCatalogPageRepository
         self.plan_cat_page_item_repo = None  # PlanningCatalogPageItemRepository
         self.cat_cont_pcp_repo = None  # CatalogContentPlanningCatalogPageRepository
@@ -105,6 +107,8 @@ class PlanningCatalogItemsImporter:
         self.plan_cat_repo = PlanningCatalogRepository(self.session)
         self.plan_cat_page_repo = PlanningCatalogPageRepository(self.session)
         self.plan_cat_item_repo = PlanningCatalogItemRepository(self.session)
+        self.plan_cat_item_detail_repo = PlanningCatalogItemDetailRepository(
+            self.session)
         self.cat_cont_pcp_repo = CatalogContentPlanningCatalogPageRepository(
             self.session)
         self.plan_cat_page_item_repo = PlanningCatalogPageItemRepository(
@@ -144,9 +148,16 @@ class PlanningCatalogItemsImporter:
 
         # Create planning_catalog_item record
         payload = rec.model_dump(exclude_none=True)  # None を除外して dict に変換
+
         plan_cat_item = await self.plan_cat_item_repo.upsert({
             "planning_catalog_id": pc_id,
             "item_code": item.code,
+            **payload
+        }, is_flush=True)
+
+        await self.plan_cat_item_detail_repo.upsert({
+            "planning_catalog_item_id": plan_cat_item.id,
+            "planning_catalog_id": pc_id,
             **payload
         }, is_flush=True)
 

@@ -213,6 +213,39 @@ vi src/config/config.json
 
 #### Deploy continually on pushed to git
 
+## Project Layout for App
+
+```bash
+app/
+├── api/                # API for server side
+│   ├── items/          # Items API
+│   └── categories/     # Categories API
+├── cli/                # CLI commands
+│   ├── utils/          # CLI utility functions
+│   ├── main.py       # Main entry point for CLI commands
+│   └── importer.py     # Importer CLI command
+├── core/               # Core modules
+│   └── config/         # Configurations
+├── db/                 # DBインフラ層
+│   ├── base.py         # Declarative Base Definition
+│   ├── session.py      # Database connection
+│   ├── migrations/     # Alembic マイグレーション (未実装)
+│   └── seeds/          # 初期データシード
+├── schemas/            # Pydantic schemas for data validation
+├── models/             # Database models
+├── repositories/       # Repositories for data access
+├── services/           # ビジネスロジック／ユースケース層
+|  ├── importers/       # Importers for data processing
+│  │   ├── planning_catalog_items/  # Importer for planning catalog items
+│  │   └── mappers/     # Mappers for data transformation
+├── utils/              # Utility functions
+├── main.py             # Main entry point for the application
+├── exceptions.py       # Custom exceptions
+├── middlewares.py      # Middleware for request processing
+├── routes.py           # Common processing for API routes
+└── tests/              # Test cases
+```
+
 ## DB Backup by MySQL Dump on Lambda
 
 Prepare
