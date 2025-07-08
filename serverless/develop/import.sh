@@ -5,7 +5,7 @@ IFS=$'\n\t'
 
 # 対象ファイル一覧（var/ 以下のパス）
 files=(
-  #"2025045本誌-FIN2.csv"
+  "2025045本誌-FIN2.csv"
   "2025045GWあると安心チラシ-FIN.csv"
   "2025045LL-FIN3.csv"
   "2025045SH-FIN.csv"

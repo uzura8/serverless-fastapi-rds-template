@@ -15,7 +15,8 @@ class ItemRepository(BaseRepository[ItemModel, ItemCreateSchema]):
     async def upsert_by_planning_catalog_item(
         self,
         data: dict[str, Any],
-        is_flush: bool = False
+        is_flush: bool = False,
+        skip_update_cols: list[str] = None,
     ) -> ItemModel:
         """
         planning_catalog_item のレコードデータから Item を upsert します。
@@ -50,6 +51,9 @@ class ItemRepository(BaseRepository[ItemModel, ItemCreateSchema]):
                 if needs_priority_update and getattr(item, k) != v:
                     setattr(item, k, v)
                     updated = True
+            elif skip_update_cols and k in skip_update_cols:
+                # skip_update_cols に含まれるフィールドは更新しない
+                continue
             # それ以外は常に差分があれば更新
             else:
                 if getattr(item, k) != v:

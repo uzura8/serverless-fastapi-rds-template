@@ -29,8 +29,8 @@ from .schema import (
 
 
 class PlanningCatalogItemsImporter:
-    def __init__(self, tsv_path: Path, chunk_size: int):
-        self.tsv_path = tsv_path
+    def __init__(self, file_path: Path, chunk_size: int):
+        self.file_path = file_path
         self.chunk_size = chunk_size
         self.session = None  # 後で AsyncSessionLocal() をセット
         # キャッシュ初期化
@@ -38,7 +38,6 @@ class PlanningCatalogItemsImporter:
         self._seen_catalogs: set[str] = set()
         self._pc_cache: dict[tuple[str, str], int] = {}
         self._cat_cont_cache: dict[tuple[int, str], int] = {}
-        self._skipped: list[dict] = []
         self._unsaved: list[dict] = []
         # リポジトリ
         self.plan_repo = None  # PlanningRepository
@@ -62,14 +61,14 @@ class PlanningCatalogItemsImporter:
         """
         TSVを読み込んでキャスト済みのレコード(dict)一覧を返す
         """
-        if not self.tsv_path.exists():
+        if not self.file_path.exists():
             typer.secho(
-                f"File Not Found: {self.tsv_path}", fg=typer.colors.RED)
+                f"File Not Found: {self.file_path}", fg=typer.colors.RED)
             raise typer.Exit(code=1)
 
         typer.echo("Importing planning catalog items from TSV file...")
         records: list[dict[str, int | float | str | None]] = []
-        with open(self.tsv_path, encoding="cp932", newline="") as f:
+        with open(self.file_path, encoding="cp932", newline="") as f:
             reader = csv.reader(f, delimiter="\t")
             for row in reader:
                 rec: dict[str, int | float | str | None] = {}
@@ -242,12 +241,7 @@ class PlanningCatalogItemsImporter:
         gc.collect()
 
     def _print_summary(self):
-        if self._skipped:
-            typer.secho(
-                f"\nSkipped duplicates: {len(self._skipped)}", fg=typer.colors.YELLOW)
-            for r in self._skipped:
-                typer.echo(str(r))
-        elif self._unsaved:
+        if self._unsaved:
             typer.secho(
                 f"\n未登録レコード数: {len(self._unsaved)}", fg=typer.colors.YELLOW)
             for r in self._unsaved:

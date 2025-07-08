@@ -1,5 +1,5 @@
 import pytest
-from app.utils.string import to_singlebyte, parse_zero_filled, append_suffix
+from app.utils.string import to_singlebyte, to_doublebyte, parse_zero_filled, append_suffix
 
 
 def test_to_singlebyte_with_fullwidth_characters():
@@ -9,6 +9,15 @@ def test_to_singlebyte_with_fullwidth_characters():
     # ASCII はそのまま
     ascii_text = "Hello World!"
     assert to_singlebyte(ascii_text) == ascii_text
+
+
+def test_to_doublebyte_with_halfwidth_characters():
+    text = "123ABCabc!@# "
+    # 半角数字・英字・記号・空白が全角に
+    assert to_doublebyte(text) == "１２３ＡＢＣａｂｃ！＠＃　"
+    # 全角はそのまま
+    fullwidth_text = "１２３ＡＢＣ！＠＃　"
+    assert to_doublebyte(fullwidth_text) == fullwidth_text
 
 
 @pytest.mark.parametrize(
