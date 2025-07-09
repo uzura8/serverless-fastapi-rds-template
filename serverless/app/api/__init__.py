@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 # from fastapi.security import APIKeyHeader
+from .catalog_items.views import router as catalog_items_router
 
 # async def get_api_key(
 #     api_key_header: str = Security(APIKeyHeader(
@@ -11,3 +12,5 @@ from fastapi import APIRouter
 # router = APIRouter(dependencies=[Depends(get_api_key)])
 
 router = APIRouter()
+
+router.include_router(catalog_items_router)

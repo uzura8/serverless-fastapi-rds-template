@@ -32,6 +32,7 @@ class PlanningCatalogItemRecordSchema(BaseModel):
     deliv_planning_type: Optional[int] = None
     catalog_content_name: Optional[str] = None
     consumable_days: Optional[int] = None
+    deliv_temp_type: Optional[int] = None
     notice_text: Optional[str] = None
     spec_text: Optional[str] = None
     limited_quantity: Optional[int] = None

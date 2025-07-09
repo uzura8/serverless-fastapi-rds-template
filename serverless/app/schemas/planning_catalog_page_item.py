@@ -2,17 +2,7 @@ from pydantic import Field
 from .base import BaseSchema
 
 
-class PlanningCatalogPageItemSchema(BaseSchema):
-    planning_catalog_page_id: int = Field(
-        description="企画カタログページID",
-        ge=1,
-        json_schema_extra={'example': 1}
-    )
-    planning_catalog_item_id: int = Field(
-        description="企画カタログ商品ID",
-        ge=1,
-        json_schema_extra={'example': 1}
-    )
+class PlanningCatalogPageItemBaseSchema(BaseSchema):
     slot_size: str | None = Field(
         default=None,
         description="使用コマ数（形式：'<幅>@<高さ>'、整数または小数）",
@@ -41,4 +31,17 @@ class PlanningCatalogPageItemSchema(BaseSchema):
         description="掲載位置 Y軸（コマ数）",
         ge=0,
         json_schema_extra={'example': 2.0}
+    )
+
+
+class PlanningCatalogPageItemSchema(PlanningCatalogPageItemBaseSchema):
+    planning_catalog_page_id: int = Field(
+        description="企画カタログページID",
+        ge=1,
+        json_schema_extra={'example': 1}
+    )
+    planning_catalog_item_id: int = Field(
+        description="企画カタログ商品ID",
+        ge=1,
+        json_schema_extra={'example': 1}
     )

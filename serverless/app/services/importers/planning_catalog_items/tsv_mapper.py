@@ -67,7 +67,7 @@ COLUMN_MAP: list[str | None] = [
     None,  # 54: ポイント景品のポイント数
     None,  # 55: ワイン味覚表現
     None,  # 56: ふーどアクション
-    None,  # 57: お届け状態
+    "deliv_temp_type",  # 57: お届け状態
     None,  # 58: ブランド区分
     None,  # 59: リサイクル
     None,  # 60: 組合員参加商品
@@ -144,6 +144,7 @@ CAST_MAP: dict[str, Callable[[str], Any]] = {
     "image_code": lambda v: v or None,
     "deliv_planning_type": parse_optional_int,
     "consumable_days": parse_optional_int,
+    "deliv_temp_type": parse_optional_int,
     "notice_text": lambda v: v or None,
     "spec_text": lambda v: v or None,
     "limited_quantity": parse_optional_int,

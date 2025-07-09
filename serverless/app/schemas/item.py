@@ -3,12 +3,7 @@ from .base import BaseSchema
 from app.models.enums import DelivTempType
 
 
-class ItemSchema(BaseSchema):
-    code: str = Field(
-        description="商品コード",
-        length=6,
-        json_schema_extra={'example': '123456'}
-    )
+class ItemBaseSchema(BaseSchema):
     label: str = Field(
         description="商品名",
         max_length=255,
@@ -42,7 +37,7 @@ class ItemSchema(BaseSchema):
         max_length=36,
         json_schema_extra={'example': 'COP10_09_591_2024042'}
     )
-    delive_temp_type: DelivTempType = Field(
+    deliv_temp_type: DelivTempType = Field(
         default=DelivTempType.NORMAL,
         description="お届け状態",
         json_schema_extra={
@@ -66,6 +61,14 @@ class ItemSchema(BaseSchema):
         description="お届け後消費期間",
         ge=0,
         json_schema_extra={'example': 3}
+    )
+
+
+class ItemSchema(ItemBaseSchema):
+    code: str = Field(
+        description="商品コード",
+        length=6,
+        json_schema_extra={'example': '123456'}
     )
     last_price_inc_tax: int | None = Field(
         default=None,
