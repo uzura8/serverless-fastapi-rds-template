@@ -1,0 +1,21 @@
+from typing import Annotated, Literal
+from fastapi import APIRouter, Depends, Query
+from app.routes import LoggingRoute
+from app.schemas.planning import PlanningSchema
+from .use_case import (
+    ListPlannings,
+)
+
+router = APIRouter(prefix='/planning', route_class=LoggingRoute)
+
+
+@router.get('', response_model=list[PlanningSchema])
+async def get_plannings(
+    use_case: Annotated[ListPlannings, Depends(ListPlannings)],
+    order: Literal['asc', 'desc'] = Query(
+        'desc',
+        description='ソート順 (asc or desc)'
+    ),
+) -> list[PlanningSchema]:
+    items = await use_case.execute(order=order)
+    return [PlanningSchema.model_validate(t) for t in items]

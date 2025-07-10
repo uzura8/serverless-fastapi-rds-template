@@ -1,4 +1,4 @@
-from typing import Generic, Type, TypeVar, Optional, Dict, Any
+from typing import Generic, Type, TypeVar, Optional, Dict, Any, Literal
 from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
@@ -98,10 +98,22 @@ class BaseRepository(Generic[ModelType, SchemaType]):
 
     async def get_all(
         self,
-        load_relations: list[str] = None
+        *,
+        load_relations: list[str] = None,
+        order_by: list[tuple[str, Literal["asc", "desc"]]] | None = None,
     ) -> list[ModelType]:
         """Get all records."""
         query = select(self.model)
+
+        if order_by:
+            for col_name, direction in order_by:
+                if col_name not in self._valid_fields:
+                    continue
+                col = getattr(self.model, col_name)
+                query = query.order_by(
+                    col.desc() if direction.lower() == "desc" else col.asc()
+                )
+
         if load_relations:
             for relation in load_relations:
                 query = query.options(selectinload(
