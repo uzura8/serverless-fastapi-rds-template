@@ -9,7 +9,7 @@ from .use_case import (
 router = APIRouter(prefix='/planning', route_class=LoggingRoute)
 
 
-@router.get('', response_model=list[PlanningSchema])
+@router.get('', response_model=list[PlanningSchema], summary='企画回一覧取得')
 async def get_plannings(
     use_case: Annotated[ListPlannings, Depends(ListPlannings)],
     order: Literal['asc', 'desc'] = Query(
