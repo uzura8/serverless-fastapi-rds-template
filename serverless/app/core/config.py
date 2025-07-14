@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     # )
     API_V1_STR: str = '/api/v1'
 
+    CORS_PREFLIGHT_MAX_AGE: int = 3600
+
     MYSQL_HOST: str
     MYSQL_PORT: int = 3306
     MYSQL_USER: str

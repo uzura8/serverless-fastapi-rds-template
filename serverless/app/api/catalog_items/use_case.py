@@ -1,9 +1,10 @@
+from typing import Optional
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_session
-# from app.exceptions import NotFound
-# from app.schemas.planning_catalog_page_item_join import PCPageItemJoinPCItemSchema
 from app.repositories import PlanningCatalogPageItemRepository as PCPageItemRepository
+from app.schemas.catalog_page_item import SortKey
+from app.schemas.common.pagination import Order
 
 
 class ListPlanningCatalogPageItems:
@@ -15,16 +16,23 @@ class ListPlanningCatalogPageItems:
         self.session = session
         self.repo = repo
 
-    def execute(self, min_slot_area: float = 0.0):
-        """
-        min_slot_area が 0.0 より大きい場合は WHERE 節を追加した select 文を返す
-        """
-        return self.repo.build_list_query(min_slot_area=min_slot_area)
-
-    # async def execute(
-    #     self,
-    #     offset: int,
-    #     limit: int,
-    #     min_slot_area: float = 0.0,
-    # ) -> list[PCPageItemJoinPCItemSchema]:
-    #     return await self.repo.list_items(offset=offset, limit=limit, min_slot_area=min_slot_area)
+    def execute(
+        self,
+        *,
+        slot_area_min: Optional[float] = None,
+        slot_area_max: Optional[float] = None,
+        planning_code: Optional[str] = None,
+        catalog_code: Optional[str] = None,
+        item_code: Optional[str] = None,
+        sort: Optional[SortKey] = None,
+        order: Order = "asc",
+    ):
+        return self.repo.build_list_query(
+            slot_area_min=slot_area_min,
+            slot_area_max=slot_area_max,
+            planning_code=planning_code,
+            catalog_code=catalog_code,
+            item_code=item_code,
+            sort=sort,
+            order=order,
+        )

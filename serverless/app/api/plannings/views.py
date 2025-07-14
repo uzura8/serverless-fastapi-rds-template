@@ -6,7 +6,7 @@ from .use_case import (
     ListPlannings,
 )
 
-router = APIRouter(prefix='/planning', route_class=LoggingRoute)
+router = APIRouter(prefix='/plannings', route_class=LoggingRoute)
 
 
 @router.get('', response_model=list[PlanningSchema], summary='企画回一覧取得')

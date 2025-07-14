@@ -1,16 +1,13 @@
-# from typing import Annotated
+from typing import Optional
 from fastapi import APIRouter, Depends, Query
-from fastapi_pagination import Page, Params
+from fastapi_pagination import Page
 from fastapi_pagination.ext.sqlalchemy import paginate
-from app.api.dependencies import pagination_params
-
-
 from app.routes import LoggingRoute
-from app.schemas.planning_catalog_page_item_join import PCPageItemJoinPCItemSchema
-
-# from .schemas import (
-#     GetPCPageItemsResponse,
-# )
+from app.schemas.catalog_page_item import CatalogPageItemSchema
+from app.schemas.catalog_page_item import SortKey
+from app.schemas.common.pagination import Order
+from app.api.dependencies.pagination import CustomParams, CustomPage
+from .schemas import SlotAreaParams
 from .use_case import (
     ListPlanningCatalogPageItems,
 )
@@ -18,34 +15,52 @@ from .use_case import (
 router = APIRouter(prefix='/catalog-items', route_class=LoggingRoute)
 
 
-@router.get('', response_model=Page[PCPageItemJoinPCItemSchema])
+@router.get('', response_model=CustomPage[CatalogPageItemSchema])
 async def get_planning_catalog_page_items(
-    params: Params = Depends(pagination_params),
-    # params: Params = Depends(),  # ?page=&size= を自動パース
-    slot_area: float = Query(
-        0.0, ge=0.0, alias="slotArea", description="slotArea の下限フィルタ（0 で無効）"),
+    params: CustomParams = Depends(CustomParams),
+    slot: SlotAreaParams = Depends(),  # slotAreaMin／Max 用
+    planning_code: Optional[str] = Query(
+        None, alias="planningCode",
+        description="企画回",
+        example="20250450",
+        min_length=8,
+        max_length=8,
+        regex=r"^20\d{2}(0[1-9]|1[0-2])[1-5]0$",
+    ),
+    catalog_code: Optional[str] = Query(
+        None, alias="catalogCode",
+        description="カタログコード",
+        example="002",
+        min_length=3,
+        max_length=3,
+        regex=r"^[0-9]{3}$",
+    ),
+    item_code: Optional[str] = Query(
+        None, alias="itemCode",
+        description="商品コード",
+        example="03220517",
+        min_length=8,
+        max_length=8,
+        regex=r"^[0-9]{8}$",
+    ),
+    sort: Optional[SortKey] = Query(
+        None, alias="sort",
+        description="ソート対象カラム"
+    ),
+    order: Order = Query(
+        "asc", alias="order",
+        description="ソート順"
+    ),
     use_case: ListPlanningCatalogPageItems = Depends(
         ListPlanningCatalogPageItems),
-) -> Page[PCPageItemJoinPCItemSchema]:
-    query = use_case.execute(min_slot_area=slot_area)
+) -> Page[CatalogPageItemSchema]:
+    query = use_case.execute(
+        planning_code=planning_code,
+        catalog_code=catalog_code,
+        item_code=item_code,
+        slot_area_min=slot.slot_area_min,
+        slot_area_max=slot.slot_area_max,
+        sort=sort,
+        order=order,
+    )
     return await paginate(use_case.session, query, params)
-
-
-# @router.get('', response_model=GetPCPageItemsResponse)
-# async def get_planning_catalog_page_items(
-#     page: int = Query(1, ge=1, description="ページ番号（1から始まる）"),
-#     size: int = Query(20, ge=1, le=100, description="1ページあたりの件数"),
-#     slot_area: float = Query(
-#         0.0, ge=0.0, alias="slotArea", description="slotArea の下限フィルタ（0 で無効）"),
-#     use_case: ListPlanningCatalogPageItems = Depends(
-#         ListPlanningCatalogPageItems),
-# ) -> GetPCPageItemsResponse:
-#     offset = (page - 1) * size
-#     items = await use_case.execute(
-#         offset=offset,
-#         limit=size,
-#         min_slot_area=slot_area,
-#     )
-#     return GetPCPageItemsResponse(
-#         items=[PCPageItemJoinPCItemSchema.model_validate(i) for i in items]
-#     )

@@ -1,5 +1,5 @@
 domainName: your-project-api-dev.example.com
-corsAcceptOrigins: ""
+corsAcceptOrigins: "*"
 notificationEmail: admin-dev@example.com
 
 logLevel: INFO

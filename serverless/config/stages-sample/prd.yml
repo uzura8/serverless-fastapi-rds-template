@@ -1,5 +1,5 @@
 domainName: your-project-api.example.com
-corsAcceptOrigins: ""
+corsAcceptOrigins: "https://www.example.com,https://sub.example.com"
 notificationEmail: admin@example.com
 
 logLevel: ERROR
