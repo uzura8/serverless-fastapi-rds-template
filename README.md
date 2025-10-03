@@ -235,9 +235,9 @@ app/
 ├── models/             # Database models
 ├── repositories/       # Repositories for data access
 ├── services/           # ビジネスロジック／ユースケース層
-|  ├── importers/       # Importers for data processing
-│  │   ├── planning_catalog_items/  # Importer for planning catalog items
-│  │   └── mappers/     # Mappers for data transformation
+│   └── importers/       # Importers for data processing
+│       ├── planning_catalog_items/  # Importer for planning catalog items
+│       └── mappers/     # Mappers for data transformation
 ├── utils/              # Utility functions
 ├── main.py             # Main entry point for the application
 ├── exceptions.py       # Custom exceptions

@@ -17,7 +17,7 @@ COUNT_QUERY = Query(
 
 
 class CustomParams(BaseParams):
-    """入力側の page／count を定義（size→alias='count'）"""
+    """入力側の page / count を定義（size→alias='count'）"""
     page: int = Query(
         1,
         ge=1,
