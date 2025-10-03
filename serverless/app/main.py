@@ -19,12 +19,14 @@ async def lifespan(app_: FastAPI):
     await create_database_if_not_exist()
     yield
 
+api_label = os.environ.get('API_LABEL', '')
+stage = os.environ.get('STAGE', 'prd')
+app_title = f"{api_label} ({stage})" if stage == 'dev' else f"{api_label}"
 
 app = FastAPI(
-    title='FastAPI Sample',
+    title=app_title,
     lifespan=lifespan
 )
-
 
 cors_str = os.environ.get('CORS_ACCEPT_ORIGINS', '')
 CORS_ACCEPT_ORIGINS = cors_str.split(',') if cors_str else []

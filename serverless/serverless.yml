@@ -91,6 +91,8 @@ provider:
 
   environment:
     PRJ_PREFIX: ${self:custom.prjPrefix}
+    STAGE: ${self:provider.stage}
+    API_LABEL: ${file(./config/stages/common.yml):apiLabel}
     APP_ROOT: /${self:custom.customDomain.basePath}
     CORS_ACCEPT_ORIGINS: ${file(${self:custom.stageConfigFileName}):corsAcceptOrigins}
     LOG_LEVEL: ${file(${self:custom.stageConfigFileName}):logLevel}
@@ -141,15 +143,6 @@ functions:
     vpc:
       securityGroupIds: ${file(${self:custom.stageConfigFileName}):vpc.securityGroupIdsPublic}
       subnetIds: ${file(${self:custom.stageConfigFileName}):vpc.subnetIdsPublic}
-  #api:
-  #  handler: wsgi_handler.handler
-  #  events:
-  #    - http:
-  #        path: /
-  #        method: ANY
-  #    - http:
-  #        path: /{proxy+}
-  #        method: ANY
 
 resources:
   Resources:
