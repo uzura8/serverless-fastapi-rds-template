@@ -85,7 +85,7 @@ export function buttonClass(
         break
 
       case 'ghost':
-        classes = ['bg-gray-700', 'bg-opacity-0', 'hover:bg-opacity-5']
+        classes = ['bg-transparent', 'hover:bg-gray-700/5', 'transition-colors']
         break
 
       case 'light':
