@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     MYSQL_PASSWORD: str = ''
     MYSQL_DBNAME: str = ''
 
-    ENABLE_SQL_LOG: bool = False
+    ENABLE_SQL_LOG: bool = True
     TABLE_TO_CHECK_DB_EXIST: str = 'item'
 
     @computed_field  # type: ignore[prop-decorator]
