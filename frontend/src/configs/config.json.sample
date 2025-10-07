@@ -1,0 +1,26 @@
+{
+  "site": {
+    "name": "パル商品情報",
+    "footerRight": "&copy;Your Organization. 2023. All rights reserved.",
+    "baseUrl": "http://example.com"
+  },
+  "common": {
+    "loadingTimeoutThreshold": 10000,
+    "pagerCount": 20
+  },
+  "api": {
+    "origin": "https://example.com",
+    "basePath": "/api"
+  },
+  "media": {
+    "url": "https://pscms-v2-media-dev.palr.link"
+  },
+  "itemImage": {
+    "url": "https://shop.pal-system.co.jp/itemimage-ipal-palsystem2/itemimg"
+  },
+  "service": {
+    "catalog": {
+      "path": "catalog-sample"
+    }
+  }
+}

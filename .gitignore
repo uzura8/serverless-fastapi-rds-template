@@ -39,5 +39,7 @@ nbproject/
 *.sw?
 tags
 
+node_modules
+
 # For this project
 /public

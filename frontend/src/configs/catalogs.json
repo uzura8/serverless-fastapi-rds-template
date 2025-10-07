@@ -1,0 +1,16 @@
+[
+  {
+    "value": "002",
+    "label": "コトコト",
+    "meta": {
+      "prefix": "CT"
+    }
+  },
+  {
+    "value": "003",
+    "label": "Kinari",
+    "meta": {
+      "prefix": "K"
+    }
+  }
+]

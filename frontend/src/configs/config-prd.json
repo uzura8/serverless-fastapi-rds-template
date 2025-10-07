@@ -1,0 +1,26 @@
+{
+  "site": {
+    "name": "パル商品情報",
+    "footerRight": "&copy;PalSystem Relations. 2025. All rights reserved.",
+    "baseUrl": "https://catalog-search-dev.palr.link"
+  },
+  "common": {
+    "loadingTimeoutThreshold": 10000,
+    "pagerCount": 20
+  },
+  "api": {
+    "origin": "https://pal-items-api.palr.link",
+    "basePath": "/api/v1"
+  },
+  "media": {
+    "url": "https://pscms-v2-media.palr.link"
+  },
+  "itemImage": {
+    "url": "https://shop.pal-system.co.jp/itemimage-ipal-palsystem2/itemimg"
+  },
+  "service": {
+    "catalog": {
+      "path": "catalog-sample"
+    }
+  }
+}

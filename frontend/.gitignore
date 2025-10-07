@@ -1,0 +1,4 @@
+/public
+/src/configs/config.json
+#/src/configs/config-*.json
+/_old/
