@@ -6,10 +6,10 @@ const client: AxiosInstance = axios.create({
   baseURL: config.api.origin + config.api.basePath,
   headers: {
     Accept: 'application/json',
-    'Content-Type': 'application/json'
+    'Content-Type': 'application/json',
   },
   //withCredentials: true,
-  responseType: 'json'
+  responseType: 'json',
 })
 
 const getRequestOption = (
@@ -22,7 +22,7 @@ const getRequestOption = (
   const options: AxiosRequestConfig = {
     url: url,
     method: method.toUpperCase(),
-    params: params_cloned
+    params: params_cloned,
   }
   if (token) options.headers = { Authorization: token }
   return options

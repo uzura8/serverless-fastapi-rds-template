@@ -67,7 +67,7 @@ export default defineComponent({
           return error.length > 0
         }
         return error !== ''
-      }),
+      })
     )
 
     // const catalogItems = ref<ItemInfo[]>([])
@@ -129,7 +129,7 @@ export default defineComponent({
     const validateCatalogCode = () => {
       errors.value.catalogCode = ''
       catalogCode.value = catalogCode.value.trim()
-      if (catalogCode.value) {
+      if (catalogs.value.length > 0 && catalogCode.value) {
         if (!catalogs.value.some((c) => c.code === catalogCode.value)) {
           errors.value.catalogCode = 'カタログコードが正しくありません'
         }
@@ -285,7 +285,7 @@ export default defineComponent({
       }
       // null や '' を除外
       return Object.fromEntries(
-        Object.entries(raw).filter(([_, v]) => v != null && v !== ''),
+        Object.entries(raw).filter(([_, v]) => v != null && v !== '')
       ) as GetCatalogItemsQuery
     })
 
@@ -355,7 +355,7 @@ export default defineComponent({
       () => {
         setCurrentParams()
         fetchCatalogItems()
-      },
+      }
     )
 
     onBeforeMount(async () => {

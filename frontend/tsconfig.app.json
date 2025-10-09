@@ -1,16 +1,36 @@
 {
-  "extends": "@vue/tsconfig/tsconfig.dom.json",
-  "include": ["env.d.ts", "src/**/*", "src/**/*.vue", "src/**/*.ts", "src/**/*.d.ts"],
+  // "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "include": [
+    "env.d.ts",
+    "src/**/*",
+    "src/**/*.vue",
+    "src/**/*.ts",
+    "src/**/*.d.ts"
+  ],
   "exclude": ["src/**/__tests__/*"],
   "compilerOptions": {
-    "composite": true,
-    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+
+    "strict": true,
+    "skipLibCheck": true,
+
     "baseUrl": ".",
-    "paths": {
-      "@/*": ["./src/*"]
-    },
-    "types": ["vue"],
+    "paths": { "@/*": ["src/*"] },
+
+    "types": ["vite/client"],
+    "plugins": [{ "name": "@vue/typescript-plugin" }],
+
+    "resolveJsonModule": true,
+    "noEmit": true, // ts 側でのビルドは行わない
+
+    "composite": true, // build モードを使うなら明示
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
+
+    // "moduleResolution": "Node",
+    // "types": ["vue"],
     // "types": ["vue-i18n", "./node_modules/vue-i18n/dist/vue-i18n.d.ts"],
-    "typeRoots": ["./node_modules/@types", "./node_modules"]
+    // "typeRoots": ["./node_modules/@types", "./node_modules"]
   }
 }

@@ -74,7 +74,6 @@ export default defineComponent({
       :src="imageUrl"
       @error="noImageUrl"
       :class="imgTagClass"
-      class="h-auto max-w-full"
       :alt="caption ? caption : ''"
     />
     <figcaption

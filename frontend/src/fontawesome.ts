@@ -16,6 +16,7 @@ import {
   faPlus,
   faSortDown,
   faSortUp,
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 //import { faCircle as farFaCircle } from '@fortawesome/free-regular-svg-icons'
@@ -36,6 +37,7 @@ library.add(
   faPlus,
   faSortDown,
   faSortUp,
+  faXmark
 )
 
 export default FontAwesomeIcon

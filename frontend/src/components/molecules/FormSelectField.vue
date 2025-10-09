@@ -76,7 +76,7 @@ export default defineComponent({
       () => props.modelValue,
       (value) => {
         selectedValue.value = value
-      },
+      }
     )
 
     watch(selectedValue, (value, oldValue) => {
@@ -115,7 +115,7 @@ export default defineComponent({
 
     <select
       v-model="selectedValue"
-      class="bg-gray-50 border text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+      class="bg-gray-50 cursor-pointer pr-10 border text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
       :class="{
         'w-full': isWidthFull,
         'border-gray-300': !isApplyErrorStyle,

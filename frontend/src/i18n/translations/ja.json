@@ -114,6 +114,7 @@
     "deletingFor": "{target} を削除します",
     "errorOccurred": "エラーが発生しました",
     "serverError": "サーバーエラー",
+    "emailDomainNotAllowed": "指定したメールアドレスのドメインは許可されていません",
     "errorsExist": "エラーがあります",
     "dataIsEmpty": "データがありません",
     "fileIsEmpty": "ファイルがありません",

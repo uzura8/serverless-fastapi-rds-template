@@ -1,6 +1,9 @@
 import type { RouterScrollBehavior, RouteLocationNormalized, NavigationGuardNext } from 'vue-router'
+import type { User } from '@firebase/auth'
 import { createRouter, createWebHistory } from 'vue-router'
+import { useGlobalLoaderStore } from '@/stores/globalLoader'
 import { useGlobalHeaderStore } from '@/stores/globalHeader'
+import { initAuthOnce, auth } from '@/lib/firebase'
 import routes from './routes'
 
 function waitForEvent(name: string, timeout = 3000) {
@@ -54,11 +57,35 @@ const router = createRouter({
 })
 
 router.beforeEach(
-  (_to: RouteLocationNormalized, _from: RouteLocationNormalized, next: NavigationGuardNext) => {
+  async (
+    to: RouteLocationNormalized,
+    _from: RouteLocationNormalized,
+    next: NavigationGuardNext
+  ) => {
+    const globalLoader = useGlobalLoaderStore()
     const globalHeader = useGlobalHeaderStore()
     globalHeader.updateMenuOpenStatus(false)
+
+    const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
+    let authForcedRedirectPaths: string[] = []
+
+    globalLoader.updateLoading(true)
+    await initAuthOnce()
+    const user: User | null = auth.currentUser
+
+    authForcedRedirectPaths = ['/signin', '/signup', '/forgot-password', '/reset-password']
+
+    globalLoader.updateLoading(false)
+    if (user) {
+      if (authForcedRedirectPaths.includes(to.path)) {
+        return next({ path: '/' })
+      }
+    } else if (requiresAuth) {
+      return next({ path: '/signin' })
+    }
+
     next()
-  },
+  }
 )
 
 export default router

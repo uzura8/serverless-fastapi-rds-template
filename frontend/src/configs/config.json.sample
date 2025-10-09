@@ -8,6 +8,9 @@
     "loadingTimeoutThreshold": 10000,
     "pagerCount": 20
   },
+  "firebase": {
+    "allowedDomains": []
+  },
   "api": {
     "origin": "https://example.com",
     "basePath": "/api"

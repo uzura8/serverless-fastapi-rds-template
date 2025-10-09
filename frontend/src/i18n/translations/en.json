@@ -113,6 +113,7 @@
     "deletingFor": "Deleting {target}",
     "errorOccurred": "Error occurred",
     "serverError": "Server error",
+    "emailDomainNotAllowed": "The specified email address domain is not allowed",
     "errorsExist": "Errors Exist",
     "dataIsEmpty": "Data is empty",
     "fileIsEmpty": "File is empty",

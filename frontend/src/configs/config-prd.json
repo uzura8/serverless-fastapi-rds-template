@@ -8,6 +8,9 @@
     "loadingTimeoutThreshold": 10000,
     "pagerCount": 20
   },
+  "firebase": {
+    "allowedDomains": ["pal-relations.co.jp", "pal.or.jp"]
+  },
   "api": {
     "origin": "https://pal-items-api.palr.link",
     "basePath": "/api/v1"

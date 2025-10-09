@@ -86,6 +86,7 @@ export default defineComponent({
     <td class="py-1 text-center align-middle">
       <MediaImg
         :image-url="catalogItemImageUrl"
+        img-class="size-[100px] object-contain"
         :alt="catalogItem.label"
       />
     </td>

@@ -1,24 +1,9 @@
-export function countChars(str: string): number {
-  return Array.from(str).length
-}
-
-export function numFormat(num: number): string {
-  if (isNaN(num)) return '0'
-  return String(num).replace(/(\d)(?=(\d\d\d)+(?!\d))/g, '$1,')
-}
-
-export function trimSpaces(str: string): string {
-  return str.replace(/(^\s+)|(\s+$)/g, '')
-}
-
 export function substr(text: string, len: number, truncation = ''): string {
   const textArray = text.split('')
   let count = 0
   let str = ''
   for (let i = 0, m = textArray.length; i < m; i++) {
-    const t = textArray[i]
-    if (t == null) continue
-    const n = encodeURIComponent(t)
+    const n = escape(textArray[i])
     if (n.length < 4) {
       count++
     } else {
@@ -32,24 +17,16 @@ export function substr(text: string, len: number, truncation = ''): string {
   return text
 }
 
-export function serializeURL(path: string, query: Record<string, string>): string {
-  // クエリオブジェクトのキーをソートしてクエリ文字列を生成
-  const sortedQueryKeys = Object.keys(query).sort()
-  const queryString = sortedQueryKeys
-    .map((key) => {
-      const value = query[key]
-      // キーと値をエンコードして結合
-      if (value == null) {
-        return '' // 呼び出し側で空は弾く前提
-      }
-      return `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`
-      // return `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
-    })
-    .join('&')
+export function checkUrl(text: string): boolean {
+  const regexp = /^https?:\/\/[-_.!~*'()a-zA-Z0-9;/?:@&=+$,%#]+$/
+  return regexp.test(text)
+}
 
-  // パスとクエリ文字列を結合
-  const result = queryString ? `${path}?${queryString}` : path
-  return result
+export function checkEmail(text: string): boolean {
+  // eslint-disable-next-line no-useless-escape
+  const regexp =
+    /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+  return regexp.test(text)
 }
 
 export function nl2br(str: string): string {
@@ -67,6 +44,37 @@ export function link2url(text: string, isTargetBlank = true, classStr = ''): str
   })
 }
 
-export function bodyText(text: string, isTargetBlank = true, classStr = ''): string {
-  return link2url(nl2br(text), isTargetBlank, classStr)
+export function getOrdinalNumber(n: number): string {
+  const s = ['th', 'st', 'nd', 'rd'],
+    v = n % 100
+  return n + (s[(v - 20) % 10] || s[v] || s[0])
+}
+
+export function getLocaleOrdinalNumber(num: number, locale = 'en'): string {
+  if (locale === 'ja') return `第${num}`
+  return getOrdinalNumber(num)
+}
+
+export function randStr(length: number): string {
+  let result = ''
+  const characters = 'abcdefghijklmnopqrstuvwxyz'
+  const charactersLength = characters.length
+  for (let i = 0; i < length; i++) {
+    result += characters.charAt(Math.floor(Math.random() * charactersLength))
+  }
+  return result
+}
+
+export function capitalize(string: string): string {
+  return string.charAt(0).toUpperCase() + string.slice(1)
+}
+
+export function numFormat(num: number | string): string {
+  if (typeof num === 'string') num = parseFloat(num)
+  if (isNaN(num)) return ''
+  return num.toLocaleString()
+}
+
+export function sanitizeDomainStr(str: string): string {
+  return str.replace(/[/_.@# ]/g, '-').toLowerCase()
 }

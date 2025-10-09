@@ -10,18 +10,25 @@ const routes: RouteRecordRaw[] = [
       {
         path: '',
         name: 'TopPage',
+        meta: { columns: 1, requiresAuth: true },
         component: () => import('@/views/TopPage.vue'),
       },
       {
         path: '/catalog-items',
         name: 'CatalogItemsPage',
-        meta: { columns: 1, waitForContent: true },
+        meta: { columns: 1, requiresAuth: true, waitForContent: true },
         component: () => import('@/views/CatalogItemsPage.vue'),
       },
       {
         path: '/about',
         name: 'AboutPage',
         component: () => import('@/views/AboutPage.vue'),
+      },
+      {
+        path: '/signin',
+        name: 'SignInPage',
+        meta: { columns: 1 },
+        component: () => import('@/views/SignInPage.vue'),
       },
     ],
   },
