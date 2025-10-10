@@ -55,8 +55,12 @@ export default defineComponent({
       return props.catalogItem.pageNumber
     })
 
+    const planningCodeForFilename = computed((): string => {
+      return planningCode.value.replace(/0+$/, '')
+    })
+
     const catalogFileName = computed((): string => {
-      return `${catalogPrefix.value}${props.catalogItem.planningCode}p${catalogPage.value}.pdf`
+      return `${catalogPrefix.value}${planningCodeForFilename.value}p${catalogPage.value}.pdf`
     })
 
     const catalogUrl = computed((): string => {
