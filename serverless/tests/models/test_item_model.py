@@ -3,7 +3,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.db.base import Base
-from app.models.item import ItemModel, DelivTempType
+from app.models.item import ItemModel
+from app.models.enums import DelivTempType
 
 # In-memory SQLite でテスト用セッションを用意
 
