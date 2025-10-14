@@ -1,0 +1,132 @@
+import pytest
+from sqlalchemy.exc import SQLAlchemyError
+
+import app.services.importers.webcata_items.importer as imp_mod
+from app.services.importers.webcata_items.importer import WebcataItemsImporter
+
+
+class _FakeSession:
+    def __init__(self):
+        self.begin_count = 0
+        self.closed = False
+
+    def begin(self):
+        sess = self
+
+        class _Mgr:
+            async def __aenter__(self_inner):
+                sess.begin_count += 1
+                return sess
+
+            async def __aexit__(self_inner, exc_type, exc, tb):
+                return False
+
+        return _Mgr()
+
+    async def close(self):
+        self.closed = True
+
+
+class _FakeEngine:
+    def __init__(self):
+        self.disposed = False
+
+    async def dispose(self):
+        self.disposed = True
+
+
+@pytest.mark.asyncio
+async def test_chunk_error_marks_unsaved_and_reraises(tmp_path, monkeypatch):
+
+    # Schema / Mapper を軽量化（model_dump を持つ Stub を使う）
+    class SchemaStub:
+        def __init__(self, **kw):
+            # rec.item_code など属性アクセスできるようにする
+            self.__dict__.update(kw)
+
+        def model_dump(self, exclude_none: bool = False):
+            d = dict(self.__dict__)
+            return {k: v for k, v in d.items() if v is not None} if exclude_none else d
+
+    monkeypatch.setattr(imp_mod, "WebcataItemRecordSchema",
+                        SchemaStub, raising=True)
+
+    monkeypatch.setattr(
+        imp_mod,
+        "map_from_planning_catalog_item",
+        lambda rec: {"code": rec.item_code},
+        raising=True,
+    )
+
+    # Session / Engine
+    fake_sess = _FakeSession()
+    fake_engine = _FakeEngine()
+    monkeypatch.setattr(imp_mod, "AsyncSessionLocal",
+                        lambda: fake_sess, raising=True)
+    monkeypatch.setattr(imp_mod, "async_engine", fake_engine, raising=True)
+
+    # フェイク Repositories
+    class PlanRepo:
+        def __init__(self, s): ...
+
+        async def get_or_create(self, planning_code):
+            return None  # no-op
+
+    class CatalogRepo:
+        def __init__(self, s): ...
+
+        async def get_or_create(self, catalog_code):
+            return None  # no-op
+
+    class PlanCatRepo:
+        def __init__(self, s):
+            self._id = 0
+
+        async def get_or_create(self, p, c):
+            self._id += 1
+            return type("PC", (object,), {"id": self._id})()
+
+    class ItemRepo:
+        def __init__(self, s): ...
+
+        async def upsert_by_planning_catalog_item(self, payload, is_flush, skip_update_cols):
+            return type("I", (object,), {"code": payload["code"]})()
+
+    # 2 チャンク目で落とす
+    class PlanCatItemRepo:
+        def __init__(self, s):
+            self.calls = 0
+
+        async def upsert(self, payload, is_flush):
+            self.calls += 1
+            if self.calls >= 3:
+                raise SQLAlchemyError("boom")
+
+    # 差し替え
+    monkeypatch.setattr(imp_mod, "PlanningRepository", PlanRepo, raising=True)
+    monkeypatch.setattr(imp_mod, "CatalogRepository",
+                        CatalogRepo, raising=True)
+    monkeypatch.setattr(imp_mod, "PlanningCatalogRepository",
+                        PlanCatRepo, raising=True)
+    monkeypatch.setattr(imp_mod, "ItemRepository", ItemRepo, raising=True)
+    monkeypatch.setattr(imp_mod, "PlanningCatalogItemRepository",
+                        PlanCatItemRepo, raising=True)
+
+    imp = WebcataItemsImporter(file_path=tmp_path / "dummy.csv", chunk_size=2)
+    records = [
+        {"planning_code": "P", "catalog_code": "C", "item_code": "X1"},  # チャンク1
+        {"planning_code": "P", "catalog_code": "C", "item_code": "X2"},
+        {"planning_code": "P", "catalog_code": "C",
+            "item_code": "X3"},  # チャンク2 → ここで例外
+        {"planning_code": "P", "catalog_code": "C", "item_code": "X4"},
+    ]
+
+    with pytest.raises(SQLAlchemyError):
+        await imp._import_in_chunks(records)
+
+    # 失敗したチャンクが _unsaved に入る
+    assert {r["item_code"] for r in imp._unsaved} == {"X3", "X4"}
+
+    # cleanup 済み
+    assert fake_sess.closed is True
+    assert fake_engine.disposed is True
