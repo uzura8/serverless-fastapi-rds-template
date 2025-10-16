@@ -322,6 +322,7 @@ export default defineComponent({
       validateAll()
       if (hasErrors.value) return
 
+      page.value = 1 // 検索実行時は1ページ目に戻す
       router.push({
         path: basePath.value,
         query: currentParams.value,
