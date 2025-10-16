@@ -280,6 +280,7 @@ export default defineComponent({
         catalogCode: catalogCode.value,
         slotAreaMin: slotAreaMin.value,
         slotAreaMax: slotAreaMax.value,
+        itemCode: itemCode.value,
         sort: sort.value,
         order: order.value,
       }
