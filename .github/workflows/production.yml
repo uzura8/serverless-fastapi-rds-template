@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - 'frontend/**'
+      - "frontend/**"
 
 jobs:
   deploy:
@@ -31,13 +31,15 @@ jobs:
           cd frontend
           cp ./src/configs/config-prd.json ./src/configs/config.json
 
-      # - name: Download config file from S3
-      #   env:
-      #     S3_CONFIG_BUCKET: ${{ vars.S3_CONFIG_BUCKET }}
-      #   run: |
-      #     cd frontend
-      #     aws s3 cp s3://$S3_CONFIG_BUCKET/config.json ./src/configs/ --quiet
-      #     aws s3 cp s3://$S3_CONFIG_BUCKET/firebase-app-sdk-config.json ./src/configs/ --quiet
+      - name: Download config file from S3
+        env:
+          S3_CONFIG_BUCKET: ${{ vars.S3_CONFIG_BUCKET }}
+        run: |
+          cd frontend
+          aws s3 cp s3://$S3_CONFIG_BUCKET/firebase-app-sdk-config.json ./src/configs/ --quiet
+        # run: |
+        #   cd frontend
+        #   aws s3 cp s3://$S3_CONFIG_BUCKET/config.json ./src/configs/ --quiet
 
       - name: Build by Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v1
