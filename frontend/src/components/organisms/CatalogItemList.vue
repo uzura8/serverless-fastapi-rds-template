@@ -297,7 +297,6 @@ export default defineComponent({
     const catalogItems = ref<CatalogPageItem[]>([])
 
     const fetchCatalogItems = async () => {
-      catalogItems.value = []
       if (isEmptyParams.value) return // 未指定の場合は何もしない
 
       validateAll()
@@ -306,6 +305,7 @@ export default defineComponent({
       try {
         globalLoader.updateLoading(true)
         const res = await CatalogItemApi.getList(currentParams.value) // Assuming this returns a list of CatalogItem objects
+        // catalogItems.value = []
         catalogItems.value = res.items as CatalogPageItem[]
         total.value = res.total || 0
         totalPages.value = res.pages || 1
