@@ -7,7 +7,7 @@ type Catalog = components['schemas']['CatalogSchema']
 class CatalogApi {
   getList(): Promise<Catalog[]> {
     const uri = 'catalogs'
-    const options = getRequestOption(uri, 'get')
+    const options = getRequestOption(uri, 'get', null, 'auto')
     return new Promise((resolve, reject) => {
       client(options)
         .then((res: AxiosResponse<Catalog[]>) => {

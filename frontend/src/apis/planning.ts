@@ -8,7 +8,7 @@ type Planning = components['schemas']['PlanningSchema']
 class PlanningApi {
   getList(params: GetPlanningsQuery = {}): Promise<Planning[]> {
     const uri = 'plannings'
-    const options = getRequestOption(uri, 'get', params)
+    const options = getRequestOption(uri, 'get', params, 'auto')
     return new Promise((resolve, reject) => {
       client(options)
         .then((res: AxiosResponse<Planning[]>) => {

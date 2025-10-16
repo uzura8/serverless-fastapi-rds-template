@@ -9,7 +9,7 @@ type GetCatalogItemsResponse =
 class CatalogItemApi {
   getList(params: GetCatalogItemsQuery = {}): Promise<GetCatalogItemsResponse> {
     const uri = 'catalog-items'
-    const options = getRequestOption(uri, 'get', params)
+    const options = getRequestOption(uri, 'get', params, 'auto')
     return new Promise((resolve, reject) => {
       client(options)
         .then((res: AxiosResponse<GetCatalogItemsResponse>) => {

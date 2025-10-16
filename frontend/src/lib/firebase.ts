@@ -1,10 +1,13 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, onIdTokenChanged, getIdTokenResult, type IdTokenResult } from 'firebase/auth'
 import { useUserStore } from '@/stores/user'
+import { bindAuthForClient } from '@/apis/client'
 import firebaseConfig from '@/configs/firebase-app-sdk-config.json'
 
 const app = initializeApp(firebaseConfig)
 export const auth = getAuth(app)
+
+bindAuthForClient(auth)
 
 let initPromise: Promise<void> | null = null
 let lastToken: string | null = null
