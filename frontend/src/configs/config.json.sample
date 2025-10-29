@@ -13,13 +13,19 @@
   },
   "api": {
     "origin": "https://example.com",
-    "basePath": "/api"
+    "basePath": "/api/v1"
   },
   "media": {
     "url": "https://pscms-v2-media-dev.palr.link"
   },
   "itemImage": {
     "url": "https://shop.pal-system.co.jp/itemimage-ipal-palsystem2/itemimg"
+  },
+  "catalogItems": {
+    "default": {
+      "sort": "item_code",
+      "order": "asc"
+    }
   },
   "service": {
     "catalog": {
