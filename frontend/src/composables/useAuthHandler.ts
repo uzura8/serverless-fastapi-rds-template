@@ -66,7 +66,7 @@ export function useAuthHandler() {
     globalLoader.updateLoading(true)
     try {
       const { userCredential, isNewUser } = await FirebaseApi.signInWithOAuthGoogle()
-      const domain = (userCredential?.user.email || '').split('@')[1] || ''
+      const domain: string = (userCredential?.user.email || '').split('@')[1] || ''
       if (!config.firebase.allowedDomains.includes(domain)) {
         await FirebaseApi.signOut()
         userStore.reset()
@@ -103,6 +103,6 @@ export function useAuthHandler() {
 
   return {
     signInWithGoogle,
-    signOut
+    signOut,
   }
 }
