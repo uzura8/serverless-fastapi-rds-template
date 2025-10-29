@@ -2,10 +2,11 @@ import asyncio
 import csv
 import typer
 import gc
+import re
 from typing import Any
 from pathlib import Path
 from pydantic import ValidationError
-from sqlalchemy.exc import SQLAlchemyError
+# from sqlalchemy.exc import SQLAlchemyError
 from app.db.session import AsyncSessionLocal, async_engine
 from app.repositories import (
     PlanningRepository,
@@ -38,15 +39,27 @@ class WebcataItemsImporter:
         self.plan_cat_item_detail_repo = None  # PlanningCatalogItemDetailRepository
         self.item_repo = None  # ItemRepository
 
+        self._cat_codes: set[str] = set()
+
     def run(self):
-        raw_records = self._load_and_cast()
-        self._validate_records(raw_records)  # Pydantic で全レコードを検証
-        asyncio.run(self._import_in_chunks(raw_records))
-        self._print_summary()
+        # ここだけ asyncio.run()。以降は await で一貫
+        asyncio.run(self._run_async())
+
+    async def _run_async(self):
+        try:
+            self._cat_codes = await self._load_catalog_codes()
+            raw_records = self._load_and_cast()
+            self._validate_records(raw_records)  # Pydantic 検証
+            self._set_repos()
+            await self._import_in_chunks(raw_records)
+            self._print_summary()
+        finally:
+            # 検証やロード途中で落ちても必ずクローズ
+            await self._cleanup()
 
     def _load_and_cast(self) -> list[dict[str, int | float | str | None]]:
         """
-        TSVを読み込んでキャスト済みのレコード(dict)一覧を返す
+        CSVを読み込んでキャスト済みのレコード(dict)一覧を返す
         """
         if not self.file_path.exists():
             typer.secho(
@@ -60,7 +73,7 @@ class WebcataItemsImporter:
             next(reader, None)  # ヘッダ行をスキップ
 
             for lineno, row in enumerate(reader, start=2):
-                # 1) 完全に空の行はスキップ
+                # 完全に空の行はスキップ
                 if not any(cell.strip() for cell in row):
                     continue
 
@@ -75,42 +88,65 @@ class WebcataItemsImporter:
                     except Exception:
                         rec[field] = None
 
-                # item_code が '00000000' ならスキップ
+                # catalog_code が DBに存在しないコードならスキップ
+                if rec.get("catalog_code") not in self._cat_codes:
+                    typer.secho(
+                        f"Skipping line {lineno}: unknown catalog_code '{rec.get('catalog_code')}'",
+                        fg=typer.colors.YELLOW
+                    )
+                    continue
+
+                # item_code が '00000000' (スクロール商品)ならスキップ
                 if rec.get("item_code") == "00000000":
                     typer.secho(
                         f"Skipping line {lineno}: invalid item_code '00000000'", fg=typer.colors.YELLOW)
                     continue
 
+                # item_code が 9 で始まる8桁の数値ならスキップ（例: 90000001）→1回のみの企画商品
+                code_str = str(rec.get("item_code") or "")
+                if re.fullmatch(r"9\d{7}", code_str):
+                    typer.secho(
+                        f"Skipping line {lineno}: item_code starts with 9 and has 8 digits '{code_str}'",
+                        fg=typer.colors.YELLOW
+                    )
+                    continue
+
                 records.append(rec)
         return records
 
-    async def _import_in_chunks(self, records: list[dict]):
-        total = len(records)
-        self.session = AsyncSessionLocal()
+    def _set_repos(self):
+        if self.session is None:
+            self.session = AsyncSessionLocal()
         self.plan_repo = PlanningRepository(self.session)
         self.cat_repo = CatalogRepository(self.session)
         self.plan_cat_repo = PlanningCatalogRepository(self.session)
         self.plan_cat_item_repo = PlanningCatalogItemRepository(self.session)
         self.item_repo = ItemRepository(self.session)
-        try:
-            for offset in range(0, total, self.chunk_size):
-                chunk = records[offset:offset + self.chunk_size]
+
+    async def _import_in_chunks(self, records: list[dict]):
+        total = len(records)
+        for offset in range(0, total, self.chunk_size):
+            chunk = records[offset: offset + self.chunk_size]
+            try:
                 await self._process_chunk(chunk, offset, total)
-        finally:
-            await self._cleanup()
+                # ここまで来たら with begin が正常終了 ⇒ COMMIT 済み
+                typer.secho(
+                    f"Committed {offset + 1}–{min(offset + self.chunk_size, total)}",
+                    fg=typer.colors.BLUE
+                )
+            except Exception as err:
+                # 失敗チャンクを記録して、処理は終了（再送出）
+                self._unsaved.extend(chunk)
+                typer.secho(
+                    f"Error at chunk {offset + 1}: {err}", fg=typer.colors.RED)
+                raise  # ← ここで止める
 
     async def _process_chunk(self, chunk: list[dict], offset: int, total: int):
-        try:
-            async with self.session.begin():
-                for rec in chunk:
-                    await self._process_record(rec)
-            typer.secho(
-                f"Committed {offset + 1}–{min(offset + self.chunk_size, total)}", fg=typer.colors.BLUE)
-        except SQLAlchemyError as err:
-            self._unsaved.extend(chunk)
-            typer.secho(
-                f"Error at chunk {offset + 1}: {err}", fg=typer.colors.RED)
-            raise
+        # ここでは try/except を置かず、失敗時は例外を上へ伝播させる
+        # with コンテキストは例外時に自動で ROLLBACK、正常終了で COMMIT
+        async with self.session.begin():
+            for rec in chunk:
+                await self._process_record(rec)
 
     async def _process_record(self, raw: dict):
         pcode = raw["planning_code"]
@@ -170,9 +206,22 @@ class WebcataItemsImporter:
             raise typer.Exit(code=1)
 
     async def _cleanup(self):
-        await self.session.close()
+        if getattr(self, "session", None) is not None:
+            try:
+                await self.session.close()
+            finally:
+                self.session = None
         await async_engine.dispose()
         gc.collect()
+
+    async def _load_catalog_codes(self) -> set[str]:
+        """
+        DBから既存のカタログコード一覧を取得する
+        """
+        async with AsyncSessionLocal() as s:
+            tmp_repo = CatalogRepository(s)
+            cats = await tmp_repo.get_all(order_by=[("code", "asc")])
+            return {str(c.code).zfill(3) for c in cats}
 
     def _print_summary(self):
         if self._unsaved:
