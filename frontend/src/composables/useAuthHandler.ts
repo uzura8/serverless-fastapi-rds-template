@@ -67,7 +67,8 @@ export function useAuthHandler() {
     try {
       const { userCredential, isNewUser } = await FirebaseApi.signInWithOAuthGoogle()
       const domain: string = (userCredential?.user.email || '').split('@')[1] || ''
-      if (!config.firebase.allowedDomains.includes(domain)) {
+      const allowed = config.firebase.allowedDomains as readonly string[]
+      if (!allowed.includes(domain)) {
         await FirebaseApi.signOut()
         userStore.reset()
         notify(t('msg.emailDomainNotAllowed'), 'error')
