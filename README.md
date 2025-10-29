@@ -300,6 +300,25 @@ Apply environment variables
 source develop/env.sh
 ```
 
+#### DB Setup
+
+```bash
+cd (project_root/)serverless
+poetry run pal-items-cli --help
+poetry run pal-items-cli db --help
+poetry run pal-items-cli db reset-db # Drop and Create tables
+poetry run pal-items-cli db seed-db # Insert initial data
+poetry run pal-items-cli db refresh-db # Drop, Create tables and Insert initial data
+```
+
+#### Import Items from CSV
+
+```bash
+cd (project_root/)serverless
+poetry run pal-items-cli import planning-catalog-items path/to/your/file.csv --chunk-size=50
+poetry run pal-items-cli import webcata-items path/to/your/file.tsv --chunk-size=50
+```
+
 #### WEB App on local
 
 Build Docker container and start
