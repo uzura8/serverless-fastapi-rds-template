@@ -4,19 +4,19 @@ Constructed by
 
 - ServerSide:
   - Python/FastAPI on Lambda + APIGateway
-  - Deploy by Terraform and Serverless Framework ver4
+  - Deploy by Terraform and Serverless Framework
 
-## Instration
+## Installation
 
 ### Preparation
 
-You need below
+Requirements:
 
 - common
-  - aws-cli >= 2.22.X
-  - Terraform >= 1.12.X
+  - aws-cli >= 2.27.X
+  - Terraform >= 1.13.X
 - serverless
-  - nodeJS >= 22.14.X
+  - nodeJS >= 22.X
   - Python >= 3.13.X
 
 #### Install Terraform
@@ -25,8 +25,8 @@ Install terraform on mac
 
 ```bash
 brew install tfenv
-tfenv install 1.11.
-tfenv use 1.11.3
+tfenv install 1.13.2
+tfenv use 1.13.2
 ```
 
 #### Install Poetry
@@ -138,9 +138,7 @@ terraform init -backend-config="bucket=your-deployment" -backend-config="key=ter
 terraform apply
 ```
 
-## Deploy Server Side Resources
-
-### Setup configs
+### Setup ServerSide configs
 
 Setup config files per stage
 
@@ -149,6 +147,56 @@ cd (project_root/)serverless
 cp -r config/stages-sample config/stages
 vi config/stages/*
 ```
+
+### Firebase setting
+
+You need register and sign in to [Firebase](https://firebase.google.com/), before below settings
+
+#### Create FIrebase Project
+
+- Set project name
+- Set to use GoogleAnalytics, if you need
+
+#### Add web app
+
+- Choose icon for "Add Web App"
+- Input app-nickname and push "Register app" button
+- After registered, push "Next" button
+- And press "Continue to console" button, then you go back to the project top
+
+#### Set frontend config
+
+- Press "1 app" label, and press the cog icon of registered Web App
+- Scroll to "Firebase SDK snippet" section, and select "config" radio button ![firebase_config_05](https://raw.githubusercontent.com/uzura8/expressbird/dev_gc/src/doc/assets/img/firebase_config_05.png)
+
+Copy rows in "const firebaseConfig" object on the source code, and paste to
+
+Edit `src/configs/firebase-app-sdk-config.json` referencing firebaseConfig object
+
+```bash
+cd (project_root_dir/)frontend
+cp src/configs/firebase-app-sdk-config.json.sample src/configs/firebase-app-sdk-config.json
+vi src/configs/firebase-app-sdk-config.json
+```
+
+#### Set ServerSide Config
+
+Press "Service account" tab on "Settings" page, and press "Generate new private key" button
+
+![firebase_config_06](https://raw.githubusercontent.com/uzura8/expressbird/dev_gc/src/doc/assets/img/firebase_config_06.jpg)
+
+After downloaded, move the file to "src/server/config/" and rename "firebase-admin-credentials.json"
+
+```bash
+mv /path-to-downloaded-file serverless/config/stages/firebase-admin-credentials.json
+```
+
+#### Authentication setting
+
+- Open Authentication page.
+- Register "Google Sign-in providers"
+
+## Deploy Server Side Resources
 
 ### Create Domains for API
 
@@ -183,9 +231,10 @@ npx sls deploy --stage target-env --verbose
 - Access to <https://github.com/{your-account}/{repository-name}/settings/secrets/actions>
 - Push "New repository secret"
 - Add Below
-  - Common
-    - **AWS_ACCESS_KEY_ID** : your-aws-access_key
-    - **AWS_SECRET_ACCESS_KEY** : your-aws-secret_key
+  - **AWS_ACCESS_KEY_ID** : your-aws-access_key
+  - **AWS_SECRET_ACCESS_KEY** : your-aws-secret_key
+- Push "New repository variable"
+- Add Below
   - For Production
     - **CLOUDFRONT_DISTRIBUTION** : your cloudfront distribution created by terraform for production
     - **S3_CONFIG_BUCKET**: "your-serverles-configs/your-project/frontend/prd" for production
@@ -210,6 +259,7 @@ vi src/config/config.json
 #### Upload S3 Bucket "your-serverless-configs/your-project-name/frontend/{stage}"
 
 - config.json
+- firebase-app-sdk-config.json
 
 #### Deploy continually on pushed to git
 
