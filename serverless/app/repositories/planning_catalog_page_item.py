@@ -79,6 +79,7 @@ class PlanningCatalogPageItemRepository(
                 pc.planning_code.label("planning_code"),
                 pc.catalog_code.label("catalog_code"),
                 pcp.page_number.label("page_number"),
+                pci.id.label("planning_catalog_item_id"),
                 pci.catalog_item_code.label("catalog_item_code"),
                 pci.item_code.label("item_code"),
                 pci.label.label("label"),

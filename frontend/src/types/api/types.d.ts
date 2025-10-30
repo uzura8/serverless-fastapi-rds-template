@@ -146,6 +146,12 @@ export interface components {
              */
             consumableAfterDeliv?: number | null;
             /**
+             * Planningcatalogitemid
+             * @description 企画カタログ商品ID
+             * @example 1
+             */
+            planningCatalogItemId: number;
+            /**
              * Catalogitemcode
              * @description 注文番号
              * @example 12345678
@@ -172,6 +178,12 @@ export interface components {
             /**
              * Slotsize
              * @description 使用コマ数（形式：'<幅>@<高さ>'、整数または小数）
+             * @example 0.25@1
+             * @example 1@2
+             * @example 1.75@2.5
+             * @example 1.25@1.75
+             * @example 2@1
+             * @example 3@1.25
              */
             slotSize?: string | null;
             /**
@@ -343,20 +355,11 @@ export interface operations {
     get_planning_catalog_page_items_api_v1_catalog_items_get: {
         parameters: {
             query?: {
-                /**
-                 * @description 企画回
-                 * @example 20250450
-                 */
+                /** @description 企画回 */
                 planningCode?: string | null;
-                /**
-                 * @description カタログコード
-                 * @example 002
-                 */
+                /** @description カタログコード */
                 catalogCode?: string | null;
-                /**
-                 * @description 商品コード
-                 * @example 03220517
-                 */
+                /** @description 商品コード */
                 itemCode?: string | null;
                 /** @description ソート対象カラム */
                 sort?: ("planning_code" | "catalog_code" | "item_code" | "slot_area") | null;

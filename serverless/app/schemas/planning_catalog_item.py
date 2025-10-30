@@ -4,6 +4,11 @@ from .item import ItemBaseSchema
 
 
 class PlanningCatalogItemBaseSchema(ItemBaseSchema):
+    planning_catalog_item_id: int = Field(
+        description="企画カタログ商品ID",
+        ge=1,
+        json_schema_extra={'example': 1}
+    )
     planning_catalog_id: int = Field(
         description="企画カタログID",
         ge=1,

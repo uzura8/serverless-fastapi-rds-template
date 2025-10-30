@@ -646,7 +646,7 @@ export default defineComponent({
         <tbody>
           <CatalogItemTableRow
             v-for="citem in catalogItems"
-            :key="citem.planningCatalogPageId"
+            :key="`${citem.planningCatalogPageId}-${citem.planningCatalogItemId}`"
             :catalog-item="citem"
           />
         </tbody>
