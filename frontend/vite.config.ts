@@ -1,4 +1,3 @@
-// import { fileURLToPath, URL } from 'node:url'
 import path from 'path'
 
 import { defineConfig } from 'vite'
@@ -12,7 +11,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
-      // '@': fileURLToPath(new URL('./src', import.meta.url))
     },
   },
   publicDir: 'static',
