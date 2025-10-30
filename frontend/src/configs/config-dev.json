@@ -9,7 +9,7 @@
     "pagerCount": 20
   },
   "firebase": {
-    "allowedDomains": ["pal-relations.co.jp", "pal.or.jp", "nadia.bz", "google.com"]
+    "allowedDomains": ["pal-relations.co.jp", "pal.or.jp", "nadia.bz", "gmail.com"]
   },
   "api": {
     "origin": "https://pal-items-api-dev.palr.link",
