@@ -8,7 +8,6 @@ service: ${file(./config/stages/common.yml):service}
 frameworkVersion: "4"
 
 plugins:
-  - serverless-python-requirements
   - serverless-deployment-bucket
   - serverless-prune-plugin
   - serverless-domain-manager
@@ -26,7 +25,7 @@ custom:
   defaultStage: dev
   prjPrefix: ${self:service}-${self:provider.stage}
   stageConfigFileName: ./config/stages/${self:provider.stage}.yml
-  awsAccontId: ${file(./config/stages/common.yml):awsAccountId}
+  awsAccountId: ${file(./config/stages/common.yml):awsAccountId}
 
   deploymentBucket:
     versioning: true
@@ -39,6 +38,8 @@ custom:
     layer: true # （optional）Create a Lambda Layer for the dependencies
     strip: true # (optional) Strip debug symbols from the dependencies to reduce size
     slim: true # （optional）Slim down the dependencies to reduce size
+    poetryWithoutGroups: # (optional) Specify Poetry groups to exclude
+      - dev
     # noDeploy: # not required on using Poetry
     #   - uvicorn
     #   - python-dotenv
@@ -157,16 +158,3 @@ resources:
               - ".s3"
         VpcId: ${file(${self:custom.stageConfigFileName}):vpc.vpcId}
         RouteTableIds: ${file(${self:custom.stageConfigFileName}):vpc.routeTableIdsPublic}
-#    UsersTable:
-#      Type: AWS::DynamoDB::Table
-#      Properties:
-#        AttributeDefinitions:
-#          - AttributeName: userId
-#            AttributeType: S
-#        KeySchema:
-#          - AttributeName: userId
-#            KeyType: HASH
-#        ProvisionedThroughput:
-#          ReadCapacityUnits: 1
-#          WriteCapacityUnits: 1
-#        TableName: ${param:tableName}
