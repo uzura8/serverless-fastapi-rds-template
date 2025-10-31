@@ -52,7 +52,7 @@ Install npm packages
 
 ```bash
 # At project root dir
-cd (project_root/)serverless
+cd (project_root/)backend
 npm install
 ```
 
@@ -60,7 +60,7 @@ Install python packages
 
 ```bash
 # At project root dir
-cd (project_root/)serverless
+cd (project_root/)backend
 poetry install --no-root --without dev
 ```
 
@@ -143,7 +143,7 @@ terraform apply
 Setup config files per stage
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 cp -r config/stages-sample config/stages
 vi config/stages/*
 ```
@@ -188,7 +188,7 @@ Press "Service account" tab on "Settings" page, and press "Generate new private 
 After downloaded, move the file to "src/server/config/" and rename "firebase-admin-credentials.json"
 
 ```bash
-mv /path-to-downloaded-file serverless/config/stages/firebase-admin-credentials.json
+mv /path-to-downloaded-file backend/config/stages/firebase-admin-credentials.json
 ```
 
 #### Authentication setting
@@ -203,7 +203,7 @@ mv /path-to-downloaded-file serverless/config/stages/firebase-admin-credentials.
 Execute below command
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 export AWS_SDK_LOAD_CONFIG=1
 export AWS_PROFILE="your-profile-name"
 export AWS_REGION="ap-northeast-1"
@@ -216,7 +216,7 @@ npx sls create_domain --stage target-env
 Execute below command
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 export AWS_SDK_LOAD_CONFIG=1
 export AWS_PROFILE="your-profile-name"
 export AWS_REGION="ap-northeast-1"
@@ -301,7 +301,7 @@ app/
 Prepare
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 aws-vault exec your-aws-role-for-deploy
 . .venv/bin/activate
 ```
@@ -314,7 +314,7 @@ vi config/stages/Target-stage.yml
 ```
 
 ```bash
-cd (project_root/)serverless/
+cd (project_root/)backend/
 cd db-backup/ # It's important to run this command in the db-backup directory
 ```
 
@@ -329,7 +329,7 @@ npx sls deploy --stage Target-stage --verbose
 Install packages for development
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 poetry install --only dev
 ```
 
@@ -338,7 +338,7 @@ poetry install --only dev
 #### Prepare Local Environment
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 cp develop/env.sh.sample develop/env.sh
 vi develop/env.sh
 # Edit variables for your local environment
@@ -353,7 +353,7 @@ source develop/env.sh
 #### DB Setup
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 poetry run pal-items-cli --help
 poetry run pal-items-cli db --help
 poetry run pal-items-cli db reset-db # Drop and Create tables
@@ -364,7 +364,7 @@ poetry run pal-items-cli db refresh-db # Drop, Create tables and Insert initial 
 #### Import Items from CSV
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 poetry run pal-items-cli import planning-catalog-items path/to/your/file.csv --chunk-size=50
 poetry run pal-items-cli import webcata-items path/to/your/file.tsv --chunk-size=50
 ```
@@ -374,7 +374,7 @@ poetry run pal-items-cli import webcata-items path/to/your/file.tsv --chunk-size
 Build Docker container and start
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 source .venv/bin/activate
 uvicorn app.main:app --reload
 ```
@@ -385,21 +385,21 @@ API document is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/
 #### Execute Script
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 npx sls invoke local --function funcName --data param
 ```
 
 ### DB Migration
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 # Under construction
 ```
 
 ### Test
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 poetry run pytest
 ```
 
@@ -408,7 +408,7 @@ poetry run pytest
 If you deployed dbBackup function, execute below command
 
 ```bash
-cd (project_root/)serverless/
+cd (project_root/)backend/
 cd db-backup/ # It's important to run this command in the db-backup directory
 npx sls remove --stage Target-stage --verbose
 ```
@@ -416,7 +416,7 @@ npx sls remove --stage Target-stage --verbose
 Destroy for serverless resources
 
 ```bash
-cd (project_root/)serverless
+cd (project_root/)backend
 npx sls remove --stage Target-stage --verbose
 npx sls delete_domain --stage Target-stage
 ```
