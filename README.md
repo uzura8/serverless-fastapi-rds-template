@@ -56,12 +56,15 @@ cd (project_root/)backend
 npm install
 ```
 
-Install python packages
+Setup venv and install python packages
 
 ```bash
 # At project root dir
 cd (project_root/)backend
-poetry install --no-root --without dev
+poetry config --local virtualenvs.create true
+poetry config --local virtualenvs.in-project true
+poetry env use 3.13
+poetry install --no-root --with dev
 ```
 
 You need to install Poetry to manage python packages.
@@ -302,7 +305,6 @@ Prepare
 
 ```bash
 cd (project_root/)backend
-aws-vault exec your-aws-role-for-deploy
 . .venv/bin/activate
 ```
 
@@ -326,7 +328,7 @@ npx sls deploy --stage Target-stage --verbose
 
 ### Local Development
 
-Install packages for development
+Install packages for development (if you haven't done yet)
 
 ```bash
 cd (project_root/)backend
@@ -375,8 +377,7 @@ Build Docker container and start
 
 ```bash
 cd (project_root/)backend
-source .venv/bin/activate
-uvicorn app.main:app --reload
+poetry run uvicorn app.main:app --reload
 ```
 
 Request [http://127.0.0.1:8000](http://127.0.0.1:8000)
@@ -408,6 +409,10 @@ poetry run pytest
 If you deployed dbBackup function, execute below command
 
 ```bash
+export AWS_SDK_LOAD_CONFIG=1
+export AWS_PROFILE="your-profile-name"
+export AWS_REGION="ap-northeast-1"
+
 cd (project_root/)backend/
 cd db-backup/ # It's important to run this command in the db-backup directory
 npx sls remove --stage Target-stage --verbose
@@ -416,6 +421,10 @@ npx sls remove --stage Target-stage --verbose
 Destroy for serverless resources
 
 ```bash
+export AWS_SDK_LOAD_CONFIG=1
+export AWS_PROFILE="your-profile-name"
+export AWS_REGION="ap-northeast-1"
+
 cd (project_root/)backend
 npx sls remove --stage Target-stage --verbose
 npx sls delete_domain --stage Target-stage
