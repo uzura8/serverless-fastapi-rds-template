@@ -115,7 +115,9 @@ async def test_chunk_commit_and_caching(tmp_path, monkeypatch):
     ]
 
     imp = WebcataItemsImporter(file_path=tmp_path / "dummy.csv", chunk_size=2)
+    imp._set_repos()
     await imp._import_in_chunks(records)
+    await imp._cleanup()
 
     # チャンクごとに begin（2件×2チャンク）
     assert fake_sess.begin_count == 2

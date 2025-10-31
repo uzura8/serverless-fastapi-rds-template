@@ -113,6 +113,9 @@ async def test_chunk_error_marks_unsaved_and_reraises(tmp_path, monkeypatch):
                         PlanCatItemRepo, raising=True)
 
     imp = WebcataItemsImporter(file_path=tmp_path / "dummy.csv", chunk_size=2)
+    imp.session = fake_sess  # セッション注入
+    imp._set_repos()         # これで plan_repo/cat_repo 等を初期化
+
     records = [
         {"planning_code": "P", "catalog_code": "C", "item_code": "X1"},  # チャンク1
         {"planning_code": "P", "catalog_code": "C", "item_code": "X2"},
@@ -123,6 +126,8 @@ async def test_chunk_error_marks_unsaved_and_reraises(tmp_path, monkeypatch):
 
     with pytest.raises(SQLAlchemyError):
         await imp._import_in_chunks(records)
+    # _run_async() 経由でないので cleanup は自動では走らない
+    await imp._cleanup()  # 後始末（close/dispose を期待どおりに）
 
     # 失敗したチャンクが _unsaved に入る
     assert {r["item_code"] for r in imp._unsaved} == {"X3", "X4"}

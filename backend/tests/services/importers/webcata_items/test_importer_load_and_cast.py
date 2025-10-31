@@ -32,6 +32,7 @@ def test_load_and_cast_happy_path(tmp_path: Path, monkeypatch):
         w.writerows(rows)
 
     imp = WebcataItemsImporter(file_path=p, chunk_size=100)
+    imp._cat_codes = {"002", "003"}  # DBに存在する体でセット
     recs = imp._load_and_cast()
 
     assert len(recs) == 2
