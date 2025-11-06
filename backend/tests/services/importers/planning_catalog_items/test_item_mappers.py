@@ -1,5 +1,5 @@
 # import pytest
-from app.services.importers.planning_catalog_items.item_mapper import map_from_planning_catalog_item
+from app.services.importers.planning_catalog_items.item_mapper import to_item_upsert_payload_from_record
 
 
 class DummySchema:
@@ -26,12 +26,12 @@ def test_basic_mapping():
         "extra_field": "XYZ",
         "nullable_field": None
     }
-    payload = map_from_planning_catalog_item(DummySchema(src))
+    payload = to_item_upsert_payload_from_record(DummySchema(src))
 
     # キー名の置き換えが正しいこと
     assert payload["code"] == "00001234"
     assert payload["last_planning_code"] == "20250110"
-    assert payload["last_planning_catalog_code"] == "2"
+    assert payload["last_catalog_code"] == "2"
     assert payload["last_price_inc_tax"] == 500
 
     # None のフィールドは exclude_none=True により除外される
@@ -50,7 +50,7 @@ def test_default_price_when_missing():
         "catalog_code": "5",
         # price_inc_tax をあえて指定しない
     }
-    payload = map_from_planning_catalog_item(DummySchema(src))
+    payload = to_item_upsert_payload_from_record(DummySchema(src))
     assert payload["last_price_inc_tax"] == 0
 
 
@@ -62,7 +62,7 @@ def test_price_none_also_defaults_to_zero():
         "catalog_code": "5",
         "price_inc_tax": None
     }
-    payload = map_from_planning_catalog_item(DummySchema(src))
+    payload = to_item_upsert_payload_from_record(DummySchema(src))
     assert payload["last_price_inc_tax"] == 0
 
     # None は除外

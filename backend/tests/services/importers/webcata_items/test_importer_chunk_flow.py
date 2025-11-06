@@ -46,8 +46,26 @@ async def test_chunk_commit_and_caching(tmp_path, monkeypatch):
 
     monkeypatch.setattr(imp_mod, "WebcataItemRecordSchema",
                         PassSchema, raising=True)
-    monkeypatch.setattr(imp_mod, "map_from_planning_catalog_item",
-                        lambda rec: {"code": rec.item_code, "dummy": 1}, raising=True)
+
+    # 置換：mapper の monkeypatch
+    mapper_name = None
+    for name in (
+        "to_item_upsert_payload_from_record",
+        "map_planning_record_to_item_payload",
+        "map_from_planning_catalog_item",  # 万一残っていれば
+    ):
+        if hasattr(imp_mod, name):
+            mapper_name = name
+            break
+    assert mapper_name, "mapper function not found in importer.py"
+
+    # 3引数（または可変長）で受ける
+    monkeypatch.setattr(
+        imp_mod,
+        mapper_name,
+        lambda rec, *args, **kwargs: {"code": rec.item_code, "dummy": 1},
+        raising=True,
+    )
 
     # Session / Engine 差し替え
     fake_sess = _FakeSession()
@@ -87,14 +105,18 @@ async def test_chunk_commit_and_caching(tmp_path, monkeypatch):
     class ItemRepo:
         def __init__(self, s): ...
 
-        async def upsert_by_planning_catalog_item(self, payload, is_flush, skip_update_cols):
-            item_calls.append((payload["code"], tuple(skip_update_cols)))
+        async def upsert_from_payload(
+            self, payload, *, lock_existing=True, skip_update_cols=None, **kwargs
+        ):
+            item_calls.append((payload["code"], tuple(skip_update_cols or ())))
             return SimpleNamespace(code=payload["code"])
 
     class PlanCatItemRepo:
         def __init__(self, s): ...
 
-        async def upsert(self, payload, is_flush):
+        async def upsert(
+            self, payload, *, lock_existing=True, skip_update_cols=None, **kwargs
+        ):
             pci_calls.append(
                 (payload["planning_catalog_id"], payload["item_code"]))
 
@@ -115,6 +137,7 @@ async def test_chunk_commit_and_caching(tmp_path, monkeypatch):
     ]
 
     imp = WebcataItemsImporter(file_path=tmp_path / "dummy.csv", chunk_size=2)
+    imp.session = fake_sess  # ★コレが必要
     imp._set_repos()
     await imp._import_in_chunks(records)
     await imp._cleanup()

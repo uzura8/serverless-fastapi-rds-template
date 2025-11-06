@@ -1,17 +1,14 @@
-from fastapi import Depends
-from app.db.session import get_session
+from typing import Any
 from app.models import CatalogContentPlanningCatalogPageModel
-from app.schemas.catalog_content_planning_catalog_page import CatalogContentPlanningCatalogPageSchema
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from .base import BaseRepository
 
 
 class CatalogContentPlanningCatalogPageRepository(
-    BaseRepository[CatalogContentPlanningCatalogPageModel,
-                   CatalogContentPlanningCatalogPageSchema]
+    BaseRepository[CatalogContentPlanningCatalogPageModel]
 ):
-    def __init__(self, session: AsyncSession = Depends(get_session)):
+    def __init__(self, session: AsyncSession):
         super().__init__(CatalogContentPlanningCatalogPageModel, session)
 
     async def get_or_create(
@@ -23,14 +20,26 @@ class CatalogContentPlanningCatalogPageRepository(
         """
         stmt = select(CatalogContentPlanningCatalogPageModel).where(
             CatalogContentPlanningCatalogPageModel.catalog_content_id == catalog_content_id,
-            CatalogContentPlanningCatalogPageModel.planning_catalog_page_id == planning_catalog_page_id
+            CatalogContentPlanningCatalogPageModel.planning_catalog_page_id == planning_catalog_page_id,
         )
         res = await self.session.execute(stmt)
-        page_item = res.scalars().first()
-        if page_item is None:
-            page_item = CatalogContentPlanningCatalogPageModel(
-                catalog_content_id=catalog_content_id,
-                planning_catalog_page_id=planning_catalog_page_id
-            )
-            self.session.add(page_item)
-        return page_item
+        rel = res.scalars().first()
+        if rel is not None:
+            return rel
+
+        payload: dict[str, Any] = {
+            "catalog_content_id": catalog_content_id,
+            "planning_catalog_page_id": planning_catalog_page_id,
+        }
+
+        # 同時挿入レースは SAVEPOINT で吸収
+        rel = await self._safe_insert_new(payload)
+        if rel is not None:
+            return rel
+
+        # 先着が挿入済み。取り直して返す
+        res = await self.session.execute(stmt)
+        rel = res.scalars().first()
+        if rel is None:
+            raise RuntimeError("race insert failed unexpectedly")
+        return rel

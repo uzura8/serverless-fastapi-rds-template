@@ -1,15 +1,13 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import Depends
-from app.db.session import get_session
 from app.exceptions import NotFound, AlreadyExists
 from app.models import DoneModel
 from .base import BaseRepository
 from .task import TaskModel
 
 
-class DoneRepository(BaseRepository[DoneModel, None]):
-    def __init__(self, session: AsyncSession = Depends(get_session)):
+class DoneRepository(BaseRepository[DoneModel]):
+    def __init__(self, session: AsyncSession):
         super().__init__(DoneModel, session)
 
     async def create_by_task_id(self, task_id: int) -> DoneModel:

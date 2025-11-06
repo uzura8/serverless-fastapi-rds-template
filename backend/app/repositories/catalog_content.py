@@ -1,14 +1,11 @@
-from fastapi import Depends
-from app.db.session import get_session
 from app.models import CatalogContentModel
-from app.schemas.catalog_content import CatalogContentSchema
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from .base import BaseRepository
 
 
-class CatalogContentRepository(BaseRepository[CatalogContentModel, CatalogContentSchema]):
-    def __init__(self, session: AsyncSession = Depends(get_session)):
+class CatalogContentRepository(BaseRepository[CatalogContentModel]):
+    def __init__(self, session: AsyncSession):
         super().__init__(CatalogContentModel, session)
 
     def get_one_by_name(

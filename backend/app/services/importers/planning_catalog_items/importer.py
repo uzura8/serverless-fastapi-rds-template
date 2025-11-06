@@ -19,7 +19,7 @@ from app.repositories import (
     PlanningCatalogPageRepository,
     ItemRepository,
 )
-from app.services.importers.planning_catalog_items.item_mapper import map_from_planning_catalog_item
+from app.services.importers.planning_catalog_items.item_mapper import to_item_upsert_payload_from_record
 from app.utils.service import expand_planning_format
 
 from .tsv_mapper import COLUMN_MAP, CAST_MAP
@@ -142,8 +142,8 @@ class PlanningCatalogItemsImporter:
         rec = PlanningCatalogItemRecordSchema(**raw)  # バリデーション＆型変換
 
         # Create or update item record
-        item_payload = map_from_planning_catalog_item(rec)
-        item = await self.item_repo.upsert_by_planning_catalog_item(item_payload, is_flush=True)
+        item_payload = to_item_upsert_payload_from_record(rec)
+        item = await self.item_repo.upsert_from_payload(item_payload)
 
         # Create planning_catalog_item record
         payload = rec.model_dump(exclude_none=True)  # None を除外して dict に変換
@@ -152,16 +152,16 @@ class PlanningCatalogItemsImporter:
             "planning_catalog_id": pc_id,
             "item_code": item.code,
             **payload
-        }, is_flush=True)
+        })
 
         await self.plan_cat_item_detail_repo.upsert({
             "planning_catalog_item_id": plan_cat_item.id,
             "planning_catalog_id": pc_id,
             **payload
-        }, is_flush=True)
+        })
 
         # Create planning_catalog_page record
-        plan_cat_page = await self.plan_cat_page_repo.get_or_create(pc_id, rec.page_number, is_flush=True)
+        plan_cat_page = await self.plan_cat_page_repo.get_or_create(pc_id, rec.page_number)
 
         # Create planning_catalog_page_item record
         await self.plan_cat_page_item_repo.upsert_by_planning_catalog_item(

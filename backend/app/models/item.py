@@ -16,5 +16,7 @@ class ItemModel(ItemInfoMixin, Base):
         Integer, nullable=True, comment="最終企画価格")
     last_planning_code: Mapped[Optional[str]] = mapped_column(
         String(8), nullable=True, comment="最後に出品された企画回")
-    last_planning_catalog_code: Mapped[Optional[str]] = mapped_column(
+    last_catalog_code: Mapped[Optional[str]] = mapped_column(
         String(3), nullable=True, comment="最後に出品された企画回のカタログコード")
+    last_catalog_item_code: Mapped[Optional[str]] = mapped_column(
+        String(6), nullable=True, comment="最後に出品された企画回の注文番号")

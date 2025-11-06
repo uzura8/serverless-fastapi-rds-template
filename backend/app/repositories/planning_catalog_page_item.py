@@ -1,7 +1,4 @@
-from typing import Any, List, Optional
-from fastapi import Depends
-from app.db.session import get_session
-from app.schemas.planning_catalog_page_item import PlanningCatalogPageItemSchema
+from typing import Any, List, Optional, Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -21,40 +18,77 @@ from app.schemas.common.pagination import Order
 
 
 class PlanningCatalogPageItemRepository(
-    BaseRepository[PCPI, PlanningCatalogPageItemSchema]
+    BaseRepository[PCPI]
 ):
-    def __init__(self, session: AsyncSession = Depends(get_session)):
+    def __init__(self, session: AsyncSession):
         super().__init__(PCPI, session)
+
+
+# repositories/planning_catalog_page_item.py
 
     async def upsert_by_planning_catalog_item(
         self,
         planning_catalog_page_id: int,
         planning_catalog_item_id: int,
         data: dict[str, Any],
+        *,
+        lock_existing: bool = True,
+        skip_update_cols: Sequence[str] | None = None,
     ) -> PCPI:
         """
-        planning_catalog_page_id と planning_catalog_item_id に対応する PlanningCatalogPageItemModel を取得し、
-        存在しなければ自動登録する。
+        一意キー: (planning_catalog_page_id, planning_catalog_item_id)
+        - 外側Tx前提（async with session.begin():）
+        - 競合は _safe_insert_new() の SAVEPOINT + flush で局所ロールバック
+        - flush/commit/rollback はここではしない
         """
+        # 既存取得（必要なら行ロック）
         stmt = select(PCPI).where(
             PCPI.planning_catalog_page_id == planning_catalog_page_id,
             PCPI.planning_catalog_item_id == planning_catalog_item_id,
         )
+        if lock_existing:
+            stmt = stmt.with_for_update()
         res = await self.session.execute(stmt)
+        obj = res.scalars().one_or_none()
+
+        # ペイロード整形（モデル定義に存在するキーだけ）
         payload = self._filter_payload(data)
+        # スロット位置など計算フィールドは外す
         payload.pop("slot_area", None)
-        page_item = res.scalars().first()
-        if page_item is None:
-            page_item = PCPI(
-                planning_catalog_page_id=planning_catalog_page_id,
-                planning_catalog_item_id=planning_catalog_item_id,
-                **payload
-            )
-            self.session.add(page_item)
-        else:
-            for k, v in payload.items():
-                setattr(page_item, k, v)
-        return page_item
+
+        # Create new item
+        if obj is None:
+            insert_payload = {
+                "planning_catalog_page_id": planning_catalog_page_id,
+                "planning_catalog_item_id": planning_catalog_item_id,
+                **payload,
+            }
+            obj = await self._safe_insert_new(insert_payload)
+            if obj is not None:
+                return obj
+
+            res = await self.session.execute(stmt)
+            obj = res.scalars().one_or_none()
+            if obj is None:
+                raise RuntimeError("race insert failed unexpectedly")
+            return obj
+
+        # 既存あり → 差分更新
+        skip = set(skip_update_cols or ())
+        for col in PCPI.__mapper__.columns:
+            key = col.key
+            # 複合一意キーは更新しない
+            if key in ("planning_catalog_page_id", "planning_catalog_item_id"):
+                continue
+            if key in skip or key not in payload:
+                continue
+            new_val = payload[key]
+            if new_val is None:
+                continue  # Noneで潰さない方針
+            if getattr(obj, key) != new_val:
+                setattr(obj, key, new_val)
+
+        return obj
 
     def build_list_query(
         self,

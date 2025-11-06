@@ -4,8 +4,8 @@ from app.utils.cast import (
     parse_optional_float,
     parse_optional_bool,
     make_zero_filler,
-    make_suffix_appender,
 )
+from app.utils.service import make_planning_code_normalizer
 
 
 # 列インデックス (0始まり) → フィールド名マップ
@@ -116,7 +116,7 @@ COLUMN_MAP: list[str | None] = [
 ]
 
 CAST_MAP: dict[str, Callable[[str], Any]] = {
-    "planning_code": make_suffix_appender("0"),
+    "planning_code": make_planning_code_normalizer(),
     "catalog_code": make_zero_filler(3),
     "page_number": parse_optional_int,
     "slot_size": lambda v: v or None,

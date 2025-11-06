@@ -1,29 +1,33 @@
-from typing import Generic, Type, TypeVar, Optional, Dict, Any, Literal
+from typing import Generic, Type, TypeVar, Optional, Dict, Any, Literal, FrozenSet, Mapping
 from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.future import select
 from sqlalchemy.orm import (
-    DeclarativeMeta,
+    # DeclarativeMeta,
     selectinload,
     joinedload,
 )
 from app.exceptions import NotFound, AlreadyExists, DatabaseError
+from app.db.base import Base
 
 
 # Type variables for generic typing
-ModelType = TypeVar("ModelType", bound=DeclarativeMeta)
-SchemaType = TypeVar("SchemaType")
+ModelT = TypeVar("ModelT", bound=Base)
+# ModelT = TypeVar("ModelT", bound=DeclarativeMeta)
+SchemaT = TypeVar("SchemaType")
 
 
-class BaseRepository(Generic[ModelType, SchemaType]):
-    def __init__(self, model: Type[ModelType], session: AsyncSession):
+class BaseRepository(Generic[ModelT]):
+    def __init__(self, model: Type[ModelT], session: AsyncSession):
         self.model = model
         self.session = session
 
-        # モデル定義からカラム名一覧を掘っておく
+        # Set column names from the model
         mapper = inspect(self.model)
-        self._valid_fields = {attr.key for attr in mapper.mapper.column_attrs}
+        self._valid_fields: FrozenSet[str] = frozenset(
+            attr.key for attr in mapper.mapper.column_attrs
+        )
 
     def _filter_payload(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -31,7 +35,7 @@ class BaseRepository(Generic[ModelType, SchemaType]):
         """
         return {k: v for k, v in data.items() if k in self._valid_fields}
 
-    async def commit_and_refresh(self, instance: ModelType) -> ModelType:
+    async def commit_and_refresh(self, instance: ModelT) -> ModelT:
         """
         1) トランザクションをコミット
         2) IntegrityError をエラ―コードで分岐してラップ
@@ -71,7 +75,7 @@ class BaseRepository(Generic[ModelType, SchemaType]):
         self,
         record_id: int,
         load_relations: list[str] = None
-    ) -> Optional[ModelType]:
+    ) -> Optional[ModelT]:
         """Get a record by its ID."""
         query = select(self.model).filter_by(id=record_id)
         if load_relations:
@@ -101,7 +105,7 @@ class BaseRepository(Generic[ModelType, SchemaType]):
         *,
         load_relations: list[str] = None,
         order_by: list[tuple[str, Literal["asc", "desc"]]] | None = None,
-    ) -> list[ModelType]:
+    ) -> list[ModelT]:
         """Get all records."""
         query = select(self.model)
 
@@ -124,8 +128,8 @@ class BaseRepository(Generic[ModelType, SchemaType]):
 
     async def create(
         self,
-        schema_or_dict: SchemaType | dict[str, Any]
-    ) -> ModelType:
+        schema_or_dict: SchemaT | dict[str, Any]
+    ) -> ModelT:
         """
         schema.model_dump() で dict を取り出し、
         model のコンストラクタに展開する。
@@ -142,8 +146,8 @@ class BaseRepository(Generic[ModelType, SchemaType]):
     async def update(
         self,
         record_id: int,
-        schema: SchemaType
-    ) -> Optional[ModelType]:
+        schema: SchemaT
+    ) -> Optional[ModelT]:
         """Update a record."""
         query = await self.session.execute(
             select(self.model).filter_by(id=record_id)
@@ -170,3 +174,23 @@ class BaseRepository(Generic[ModelType, SchemaType]):
         await self.session.delete(record)
         await self.session.commit()
         return True
+
+    async def _safe_insert_new(self, payload: Mapping[str, Any]) -> ModelT | None:
+        kwargs = self._filter_payload(payload)
+        try:
+            async with self.session.begin_nested():  # SAVEPOINT（局所ロールバック用）
+                obj = self.model(**kwargs)
+                self.session.add(obj)
+                # PK/UNIQUE 競合があればここで IntegrityError
+                await self.session.flush([obj])
+            return obj
+        except IntegrityError:
+            return None
+
+    async def get_one_for_update(self, *where) -> ModelT | None:
+        res = await self.session.execute(
+            select(self.model)
+            .where(*where)
+            .with_for_update()
+        )
+        return res.scalar_one_or_none()

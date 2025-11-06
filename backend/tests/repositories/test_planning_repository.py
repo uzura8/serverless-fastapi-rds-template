@@ -1,18 +1,7 @@
 import pytest
-import pytest_asyncio
-from unittest.mock import AsyncMock, MagicMock
-
 from app.repositories.planning import PlanningRepository
 from app.models.planning import PlanningModel
 from app.utils.service import format_planning_label
-
-
-@pytest_asyncio.fixture
-async def fake_session():
-    sess = MagicMock()
-    sess.get = AsyncMock()
-    sess.add = MagicMock()
-    return sess
 
 
 @pytest.mark.asyncio

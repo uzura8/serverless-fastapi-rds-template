@@ -16,13 +16,13 @@ class PlanningCatalogItemBaseSchema(ItemBaseSchema):
     )
     catalog_item_code: str = Field(
         description="注文番号",
-        length=8,
-        json_schema_extra={'example': '12345678'}
+        length=6,
+        json_schema_extra={'example': '123456'}
     )
     item_code: str = Field(
         description="商品コード",
-        length=6,
-        json_schema_extra={'example': '123456'}
+        length=8,
+        json_schema_extra={'example': '12345678'}
     )
     price_inc_tax: int | None = Field(
         default=None,

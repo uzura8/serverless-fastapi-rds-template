@@ -1,16 +1,14 @@
 from typing import Optional
-from fastapi import Depends
-from app.db.session import get_session
 from app.models import TaskModel, DoneModel
-from app.schemas.task import TaskCreateSchema, TaskSchema
+from app.schemas.task import TaskSchema
 from sqlalchemy import select
 from sqlalchemy.engine import Result
 from sqlalchemy.ext.asyncio import AsyncSession
 from .base import BaseRepository
 
 
-class TaskRepository(BaseRepository[TaskModel, TaskCreateSchema]):
-    def __init__(self, session: AsyncSession = Depends(get_session)):
+class TaskRepository(BaseRepository[TaskModel]):
+    def __init__(self, session: AsyncSession):
         """
         BaseRepository.__init__ は (model, session) の 2 引数を取るので、
         TaskRepository では TaskModel を model に渡す。

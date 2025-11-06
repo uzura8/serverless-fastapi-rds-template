@@ -15,7 +15,7 @@ from app.repositories import (
     PlanningCatalogItemRepository,
     ItemRepository,
 )
-from app.services.importers.planning_catalog_items.item_mapper import map_from_planning_catalog_item
+from app.services.importers.planning_catalog_items.item_mapper import to_item_upsert_payload_from_record
 
 from .csv_mapper import COLUMN_MAP, CAST_MAP
 from .schema import WebcataItemRecordSchema
@@ -157,9 +157,9 @@ class WebcataItemsImporter:
         rec = WebcataItemRecordSchema(**raw)  # バリデーション＆型変換
 
         # Create or update item record
-        item_payload = map_from_planning_catalog_item(rec)
-        item = await self.item_repo.upsert_by_planning_catalog_item(
-            item_payload, is_flush=True, skip_update_cols=[
+        item_payload = to_item_upsert_payload_from_record(rec, pcode, ccode)
+        item = await self.item_repo.upsert_from_payload(
+            item_payload, skip_update_cols=[
                 "label", "label_for_printing"
             ])
 
@@ -170,7 +170,7 @@ class WebcataItemsImporter:
             "planning_catalog_id": pc_id,
             "item_code": item.code,
             **payload
-        }, is_flush=True)
+        })
 
     async def _get_or_create_pcatalog(self, pcode: str, ccode: str) -> int:
         if pcode not in self._seen_plannings:

@@ -1,3 +1,37 @@
+from typing import Optional, Callable
+
+
+def make_planning_code_normalizer() -> Callable[[str], str | None]:
+    """
+    許可:
+      - 8桁かつ末尾 '0' → そのまま返す
+      - 7桁の数字       → 末尾に '0' を付与して 8桁化
+    例外:
+      - 8桁だが末尾 '0' 以外、または 7/8 桁以外の純数字 → ValueError
+    無指定扱い:
+      - 空文字/空白のみ/非数字 → None
+    """
+    def _cast(v: str) -> str | None:
+        s = v.strip()
+        if not s:
+            return None
+        if not s.isdigit():
+            return None
+
+        n = len(s)
+        if n == 7:
+            return s + "0"
+        if n == 8:
+            if not s.endswith("0"):
+                raise ValueError(
+                    "planning_code must end with '0' when 8 digits.")
+            return s
+
+        raise ValueError(
+            "planning_code must be 7 or 8 digits (8 must end with '0').")
+    return _cast
+
+
 def format_planning_label(code: str, is_short: bool = False) -> str:
     """
     planning_code (例: "20250450") からラベルを生成します。
@@ -70,33 +104,33 @@ def expand_planning_format(short: str, base: str) -> str:
     return f"{year:04d}{short_month:02d}{week_code:02d}"
 
 
-def catalog_priority(code: str | int) -> int:
+def catalog_priority(code: Optional[str | int]) -> int:
     """
-    カタログコードの優先順位を数値化。
+    コトコト(2)=3 > Kinari(3)=2 > その他=1、None/空=0
     """
-    code = int(code) if isinstance(code, str) else code
-    if code == 2:
-        return 3
-    if code == 3:
-        return 2
-    return 1
+    if code in (None, ""):
+        return 0
+    try:
+        n = int(code)
+    except (TypeError, ValueError):
+        return 1  # 不明コードは「その他」扱い
+    return 3 if n == 2 else 2 if n == 3 else 1  # 2 > 3 > その他
 
 
 def should_update_item(
-    prev_planning_code: str,
-    prev_catalog_code: str,
-    incoming_planning_code: str,
-    incoming_catalog_code: str
+    *,
+    incoming_planning_code: Optional[str],
+    incoming_catalog_code: Optional[str],
+    prev_planning_code: Optional[str],
+    prev_catalog_code: Optional[str],
 ) -> bool:
-    prev_pl = int(prev_planning_code or 0)
-    prev_cat = int(prev_catalog_code or 0)
-    inc_pl = int(incoming_planning_code or 0)
-    inc_cat = int(incoming_catalog_code or 0)
-    if inc_pl <= 0:
-        return False
-    if inc_pl > prev_pl:
-        return True
-    return (
-        inc_pl == prev_pl
-        and catalog_priority(inc_cat) > catalog_priority(prev_cat)
-    )
+    # 1) 企画回が新しければ更新
+    ip = incoming_planning_code or ""
+    pp = prev_planning_code or ""
+    if ip != pp:
+        return ip > pp  # 8桁固定なら辞書順でOK
+
+    # 2) 企画回が同じなら、カタログ優先度でのみ判定
+    in_pri = catalog_priority(incoming_catalog_code)
+    prev_pri = catalog_priority(prev_catalog_code)
+    return in_pri > prev_pri

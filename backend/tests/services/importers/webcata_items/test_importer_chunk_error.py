@@ -51,10 +51,19 @@ async def test_chunk_error_marks_unsaved_and_reraises(tmp_path, monkeypatch):
     monkeypatch.setattr(imp_mod, "WebcataItemRecordSchema",
                         SchemaStub, raising=True)
 
+    mapper_name = None
+    for name in (
+        "to_item_upsert_payload_from_record",
+        "map_planning_record_to_item_payload",
+    ):
+        if hasattr(imp_mod, name):
+            mapper_name = name
+            break
+    assert mapper_name, "mapper function not found in importer.py"
     monkeypatch.setattr(
         imp_mod,
-        "map_from_planning_catalog_item",
-        lambda rec: {"code": rec.item_code},
+        mapper_name,
+        lambda rec, pcode, ccode: {"code": rec.item_code},
         raising=True,
     )
 
@@ -89,7 +98,7 @@ async def test_chunk_error_marks_unsaved_and_reraises(tmp_path, monkeypatch):
     class ItemRepo:
         def __init__(self, s): ...
 
-        async def upsert_by_planning_catalog_item(self, payload, is_flush, skip_update_cols):
+        async def upsert_from_payload(self, payload, *, lock_existing=True, skip_update_cols=None):
             return type("I", (object,), {"code": payload["code"]})()
 
     # 2 チャンク目で落とす
@@ -97,9 +106,10 @@ async def test_chunk_error_marks_unsaved_and_reraises(tmp_path, monkeypatch):
         def __init__(self, s):
             self.calls = 0
 
-        async def upsert(self, payload, is_flush):
+        async def upsert(self, data, *, lock_existing=True, skip_update_cols=None):
             self.calls += 1
             if self.calls >= 3:
+                from sqlalchemy.exc import SQLAlchemyError
                 raise SQLAlchemyError("boom")
 
     # 差し替え
