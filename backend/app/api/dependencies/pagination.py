@@ -38,3 +38,9 @@ CustomPage = CustomizedPage[
         size="count",
     ),
 ]
+
+# ---- 型チェック専用の別名（Pylance対策）----
+# Python 3.12+ (PEP 695) なら type alias のジェネリク版が使える
+type CustomPageT[T] = Page[T]
+
+__all__ = ("CustomParams", "CustomPage", "CustomPageT")

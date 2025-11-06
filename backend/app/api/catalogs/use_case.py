@@ -1,6 +1,4 @@
-from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.session import get_session
 from app.schemas.catalog import CatalogSchema
 from app.repositories import CatalogRepository
 
@@ -8,8 +6,8 @@ from app.repositories import CatalogRepository
 class ListCatalogs:
     def __init__(
         self,
-        session: AsyncSession = Depends(get_session),
-        repo: CatalogRepository = Depends(CatalogRepository),
+        session: AsyncSession,
+        repo: CatalogRepository,
     ) -> None:
         self.session = session
         self.repo = repo

@@ -1,7 +1,5 @@
 from typing import Optional
-from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.session import get_session
 from app.repositories import PlanningCatalogPageItemRepository as PCPageItemRepository
 from app.schemas.catalog_page_item import SortKey
 from app.schemas.common.pagination import Order
@@ -10,8 +8,8 @@ from app.schemas.common.pagination import Order
 class ListPlanningCatalogPageItems:
     def __init__(
         self,
-        session: AsyncSession = Depends(get_session),
-        repo: PCPageItemRepository = Depends(PCPageItemRepository),
+        session: AsyncSession,
+        repo: PCPageItemRepository,
     ) -> None:
         self.session = session
         self.repo = repo
