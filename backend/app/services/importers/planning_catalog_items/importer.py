@@ -152,23 +152,27 @@ class PlanningCatalogItemsImporter:
             "planning_catalog_id": pc_id,
             "item_code": item.code,
             **payload
-        })
+        }, flush_on_create=True)
 
         await self.plan_cat_item_detail_repo.upsert({
             "planning_catalog_item_id": plan_cat_item.id,
             "planning_catalog_id": pc_id,
             **payload
-        })
+        }, flush_on_create=True)
 
         # Create planning_catalog_page record
-        plan_cat_page = await self.plan_cat_page_repo.get_or_create(pc_id, rec.page_number)
+        plan_cat_page = await self.plan_cat_page_repo.get_or_create(
+            pc_id,
+            rec.page_number,
+            flush_on_create=True,
+        )
 
         # Create planning_catalog_page_item record
-        await self.plan_cat_page_item_repo.upsert_by_planning_catalog_item(
-            plan_cat_page.id,
-            plan_cat_item.id,
-            payload
-        )
+        await self.plan_cat_page_item_repo.upsert({
+            "planning_catalog_page_id": plan_cat_page.id,
+            "planning_catalog_item_id": plan_cat_item.id,
+            **payload
+        }, flush_on_create=True)
 
         # Create catalog_content record
         cat_cont_id = await self._get_catalog_content_id(pc_id, rec.catalog_content_name)
@@ -177,20 +181,36 @@ class PlanningCatalogItemsImporter:
         await self.cat_cont_pcp_repo.get_or_create(
             catalog_content_id=cat_cont_id,
             planning_catalog_page_id=plan_cat_page.id,
+            flush_on_create=True
         )
 
     async def _get_or_create_pcatalog(self, pcode: str, ccode: str) -> int:
+        key = (pcode, ccode)
+        pc_id = self._pc_cache.get(key)
+        if pc_id is not None:
+            return pc_id
+
+        created_parent = False
+
         if pcode not in self._seen_plannings:
             await self.plan_repo.get_or_create(pcode)
             self._seen_plannings.add(pcode)
+            created_parent = True
+
         if ccode not in self._seen_catalogs:
             await self.cat_repo.get_or_create(ccode)
             self._seen_catalogs.add(ccode)
-        key = (pcode, ccode)
-        if key not in self._pc_cache:
-            pc = await self.plan_cat_repo.get_or_create(pcode, ccode)
-            self._pc_cache[key] = pc.id
-        return self._pc_cache[key]
+            created_parent = True
+
+        # 親を新規作成したときだけ flush（FK整合のため）
+        if created_parent:
+            await self.session.flush()
+
+        pc = await self.plan_cat_repo.get_or_create(
+            pcode, ccode, flush_on_create=True
+        )
+        self._pc_cache[key] = pc.id
+        return pc.id
 
     async def _get_catalog_content_id(self, planning_catalog_id: int, name: str) -> int:
         """
@@ -203,15 +223,11 @@ class PlanningCatalogItemsImporter:
         if key in self._cat_cont_cache:
             return self._cat_cont_cache[key]
 
-        cat_cont = await self.cat_cont_repo.get_one_by_name(planning_catalog_id, name)
-        if cat_cont:
-            self._cat_cont_cache[key] = cat_cont.id
-            return cat_cont.id
-
-        cat_cont = await self.cat_cont_repo.create({
-            "planning_catalog_id": planning_catalog_id,
-            "name": name,
-        })
+        cat_cont = await self.cat_cont_repo.get_or_create(
+            planning_catalog_id,
+            name,
+            flush_on_create=True,
+        )
         self._cat_cont_cache[key] = cat_cont.id
         return cat_cont.id
 

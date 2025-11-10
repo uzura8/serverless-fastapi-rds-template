@@ -1,4 +1,16 @@
-from typing import Generic, Type, TypeVar, Optional, Dict, Any, Literal, FrozenSet, Mapping
+from typing import (
+    Any,
+    Collection,
+    FrozenSet,
+    Generic,
+    Literal,
+    Mapping,
+    Optional,
+    Sequence,
+    Type,
+    TypeVar,
+    Iterable,
+)
 from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
@@ -19,7 +31,13 @@ SchemaT = TypeVar("SchemaType")
 
 
 class BaseRepository(Generic[ModelT]):
-    def __init__(self, model: Type[ModelT], session: AsyncSession):
+    def __init__(
+        self,
+        model: Type[ModelT],
+        session: AsyncSession,
+        *,
+        computed_fields: Iterable[str] = ()
+    ):
         self.model = model
         self.session = session
 
@@ -28,12 +46,13 @@ class BaseRepository(Generic[ModelT]):
         self._valid_fields: FrozenSet[str] = frozenset(
             attr.key for attr in mapper.mapper.column_attrs
         )
+        self._computed_fields: FrozenSet[str] = frozenset(computed_fields)
 
-    def _filter_payload(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        モデルに定義されたカラムだけを抽出する。
-        """
-        return {k: v for k, v in data.items() if k in self._valid_fields}
+    def _filter_payload(self, payload: Mapping[str, Any]) -> dict[str, Any]:
+        return {
+            k: v for k, v in payload.items()
+            if k in self._valid_fields and k not in self._computed_fields  # Exclude computed fields
+        }
 
     async def commit_and_refresh(self, instance: ModelT) -> ModelT:
         """
@@ -194,3 +213,135 @@ class BaseRepository(Generic[ModelT]):
             .with_for_update()
         )
         return res.scalar_one_or_none()
+
+    async def upsert_serial(
+        self,
+        data: Mapping[str, Any],
+        *,
+        pk_field: str = "id",
+        skip_update_cols: Sequence[str] | None = None,
+        allow_conditional_update: bool = False,
+        conditional_update_cols: Collection[str] | None = None,
+        flush_on_create: bool = False,
+        lock_existing: bool = False,
+    ) -> ModelT:
+        """
+        直列前提のシンプル UPSERT（主キーで探索）。
+        - flush/commit は呼び出し側に任せる
+        - None 値は既存上書きしない（意図しない値潰しを防止）
+        - conditional_update_cols は allow_conditional_update=True のときのみ更新対象に含める
+        - lock_existing=True の場合、既存行が見つかったときに PK 等価条件で FOR UPDATE を取得する
+        （存在しない場合のギャップロックを避けるため、存在チェックとは分けて発行）
+        """
+        payload = self._filter_payload(data)
+        pk_value = payload.get(pk_field)
+        obj = await self.session.get(self.model, pk_value) if pk_value is not None else None
+
+        if obj is None:
+            # 新規
+            obj = self.model(**payload)  # type: ignore[call-arg]
+            self.session.add(obj)
+            if flush_on_create:
+                await self.session.flush([obj])  # PK確定
+            return obj
+
+        # 既存 → 必要なら行ロック（PK等価条件で）
+        if lock_existing:
+            pk_col = getattr(self.model, pk_field)
+            await self.session.execute(
+                select(pk_col)
+                .where(pk_col == pk_value)
+                .with_for_update()            # MySQL: SELECT ... FOR UPDATE
+            )
+
+        # 既存 → 差分更新
+        skip = set(skip_update_cols or ())
+        cond = set(conditional_update_cols or ())
+
+        for k, v in payload.items():
+            if k in skip:
+                continue
+            if k in cond and not allow_conditional_update:
+                continue
+            if v is None:
+                continue
+            if getattr(obj, k, None) != v:
+                setattr(obj, k, v)
+        return obj
+
+    async def upsert_by_unique_serial(
+        self,
+        data: Mapping[str, Any],
+        *,
+        unique_keys: Sequence[str],
+        skip_update_cols: Sequence[str] | None = None,
+        allow_conditional_update: bool = False,
+        conditional_update_cols: Collection[str] | None = None,
+        flush_on_create: bool = False,
+        lock_existing: bool = False,
+    ) -> ModelT:
+        """
+        直列前提のシンプル UPSERT（任意のユニークキーで探索）。
+        - unique_keys の各キーは data に含まれている必要がある
+        - flush/commit は呼び出し側に任せる
+        - None 値は上書きしない
+        - lock_existing=True の場合、既存行が見つかったときに PK 等価条件で FOR UPDATE を取得する
+        （存在しない場合のギャップロックを避けるため、存在チェックとは分けて発行）
+        """
+        payload = self._filter_payload(data)
+        # unique_keys の値が揃っているかチェック
+        missing = [k for k in unique_keys if k not in payload]
+        if missing:
+            raise ValueError(f"unique_keys の値が不足しています: {missing}")
+
+        # where を構築
+        wheres: list[Any] = []
+        for k in unique_keys:
+            col = getattr(self.model, k, None)
+            if col is None:
+                raise ValueError(f"{self.model.__name__} にカラム {k} がありません")
+            wheres.append(col == payload[k])
+
+        res = await self.session.execute(select(self.model).where(*wheres))
+        obj = res.scalar_one_or_none()
+
+        if obj is None:
+            # 新規
+            obj = self.model(**payload)  # type: ignore[call-arg]
+            self.session.add(obj)
+            if flush_on_create:
+                await self.session.flush([obj])  # PK確定
+            return obj
+
+        # 既存 → 必要なら行ロック（PK 等価条件で）
+        if lock_existing:
+            pk_cols = inspect(self.model).primary_key
+            if pk_cols:
+                pk_wheres = [col == getattr(obj, col.key) for col in pk_cols]
+                # PK だけを FOR UPDATE（軽量＆確実）
+                await self.session.execute(
+                    select(*pk_cols).where(*pk_wheres).with_for_update()
+                )
+                # 最新値で判定・更新したいなら必要に応じて再読込：
+                # await self.session.refresh(obj)
+            else:
+                # 念のためのフォールバック（PK情報が取れないモデル）
+                await self.session.execute(
+                    select(self.model).where(*wheres).with_for_update()
+                )
+
+        # 既存 → 差分更新
+        skip = set(skip_update_cols or ())
+        cond = set(conditional_update_cols or ())
+
+        for k, v in payload.items():
+            if k in skip:
+                continue
+            if k in cond and not allow_conditional_update:
+                continue
+            if v is None:
+                continue
+            if getattr(obj, k, None) != v:
+                setattr(obj, k, v)
+
+        return obj

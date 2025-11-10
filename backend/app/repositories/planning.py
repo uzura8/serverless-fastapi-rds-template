@@ -9,7 +9,9 @@ class PlanningRepository(BaseRepository[PlanningModel]):
     def __init__(self, session: AsyncSession):
         super().__init__(PlanningModel, session)
 
-    async def get_or_create(self, code: str) -> PlanningModel:
+    async def get_or_create(
+        self, code: str, *, flush_on_create: bool = False
+    ) -> PlanningModel:
         """
         Planning(code) を取得。なければ作成。
         - トランザクション境界は呼び出し側（async with session.begin():）
@@ -23,22 +25,13 @@ class PlanningRepository(BaseRepository[PlanningModel]):
         if planning is not None:
             return planning
 
-        # 作成用ペイロードを構築
-        payload: dict[str, Any] = {
-            "code": code,
-            "label": format_planning_label(code, is_short=False),
-            "label_short": format_planning_label(code, is_short=True),
-        }
+        planning = PlanningModel(
+            code=code,
+            label=format_planning_label(code, is_short=False),
+            label_short=format_planning_label(code, is_short=True),
+        )
+        self.session.add(planning)
+        if flush_on_create:
+            await self.session.flush([planning])  # PK確定
 
-        # 新規挿入を試す（_safe_insert_new は SAVEPOINT + flush で競合吸収）
-        planning = await self._safe_insert_new(payload)
-        if planning is not None:
-            return planning
-
-        # 先に誰かが挿入したケース：取り直して返す
-        planning = await self.session.get(PlanningModel, code)
-        if planning is None:
-            # 理論上ほぼ起きないが、念のため
-            raise RuntimeError(
-                "race insert failed unexpectedly (planning not found after conflict)")
         return planning

@@ -9,6 +9,9 @@ class _FakeSession:
     def __init__(self):
         self.begin_count = 0
         self.closed = False
+        self.flush_count = 0
+        self.added = []
+        self._executed = []
 
     def begin(self):
         sess = self
@@ -21,6 +24,9 @@ class _FakeSession:
             async def __aexit__(self_inner, exc_type, exc, tb):
                 return False
         return _Mgr()
+
+    async def flush(self, *args, **kwargs):
+        self.flush_count += 1
 
     async def close(self):
         self.closed = True
@@ -40,6 +46,9 @@ async def test_chunk_commit_and_caching(tmp_path, monkeypatch):
     class PassSchema:
         def __init__(self, **kw):
             self.__dict__.update(kw)
+            # テスト入力に catalog_item_code が無い場合は item_code を使う
+            if "catalog_item_code" not in self.__dict__:
+                self.catalog_item_code = self.__dict__.get("item_code")
 
         def model_dump(self, exclude_none=False):
             return dict(self.__dict__)
@@ -80,13 +89,13 @@ async def test_chunk_commit_and_caching(tmp_path, monkeypatch):
     class PlanRepo:
         def __init__(self, s): ...
 
-        async def get_or_create(self, p):
+        async def get_or_create(self, p, *, flush_on_create=False, **_):
             plan_calls.append(p)
 
     class CatRepo:
         def __init__(self, s): ...
 
-        async def get_or_create(self, c):
+        async def get_or_create(self, c, *, flush_on_create=False, **_):
             cat_calls.append(c)
 
     class PlanCatRepo:
@@ -94,7 +103,7 @@ async def test_chunk_commit_and_caching(tmp_path, monkeypatch):
             self.ids = {}
             self.next_id = 1
 
-        async def get_or_create(self, p, c):
+        async def get_or_create(self, p, c, *, flush_on_create=False, **_):
             key = (p, c)
             if key not in self.ids:
                 self.ids[key] = self.next_id
@@ -130,10 +139,14 @@ async def test_chunk_commit_and_caching(tmp_path, monkeypatch):
 
     # データ: p/c の重複を混ぜてキャッシュ動作を見る
     records = [
-        {"planning_code": "20250450", "catalog_code": "002", "item_code": "A01"},
-        {"planning_code": "20250450", "catalog_code": "002", "item_code": "A02"},
-        {"planning_code": "20250450", "catalog_code": "003", "item_code": "B01"},
-        {"planning_code": "20250451", "catalog_code": "002", "item_code": "C01"},
+        {"planning_code": "20250450", "catalog_code": "002",
+            "item_code": "A01", "catalog_item_code": "A01"},
+        {"planning_code": "20250450", "catalog_code": "002",
+            "item_code": "A02", "catalog_item_code": "A02"},
+        {"planning_code": "20250450", "catalog_code": "003",
+            "item_code": "B01", "catalog_item_code": "B01"},
+        {"planning_code": "20250451", "catalog_code": "002",
+            "item_code": "C01", "catalog_item_code": "C01"},
     ]
 
     imp = WebcataItemsImporter(file_path=tmp_path / "dummy.csv", chunk_size=2)

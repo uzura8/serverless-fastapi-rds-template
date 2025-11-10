@@ -11,6 +11,7 @@ def to_item_upsert_payload_from_record(
     base = rec.model_dump(exclude_none=True)
     payload: ItemUpsertPayload = {
         "code": base["item_code"],
+        "label_for_printing": base.get("label_for_printing"),
         "last_planning_code": base.get("planning_code"),
         "last_catalog_code": base.get("catalog_code"),
         "last_catalog_item_code": base.get("catalog_item_code"),

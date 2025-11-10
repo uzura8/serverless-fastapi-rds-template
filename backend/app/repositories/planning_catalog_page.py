@@ -9,7 +9,11 @@ class PlanningCatalogPageRepository(BaseRepository[PlanningCatalogPageModel]):
         super().__init__(PlanningCatalogPageModel, session)
 
     async def get_or_create(
-        self, planning_catalog_id: int, page_number: int
+        self,
+        planning_catalog_id: int,
+        page_number: int,
+        *,
+        flush_on_create: bool = False
     ) -> PlanningCatalogPageModel:
         stmt = select(PlanningCatalogPageModel).where(
             PlanningCatalogPageModel.planning_catalog_id == planning_catalog_id,
@@ -20,16 +24,12 @@ class PlanningCatalogPageRepository(BaseRepository[PlanningCatalogPageModel]):
         if page is not None:
             return page
 
-        payload = {
-            "planning_catalog_id": planning_catalog_id,
-            "page_number": page_number,
-        }
-        page = await self._safe_insert_new(payload)
-        if page is not None:
-            return page
+        page = PlanningCatalogPageModel(
+            planning_catalog_id=planning_catalog_id,
+            page_number=page_number,
+        )
+        self.session.add(page)
+        if flush_on_create:
+            await self.session.flush([page])  # PK確定
 
-        res = await self.session.execute(stmt)
-        page = res.scalars().first()
-        if page is None:
-            raise RuntimeError("race insert failed unexpectedly")
         return page

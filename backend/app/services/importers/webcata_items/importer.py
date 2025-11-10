@@ -157,33 +157,45 @@ class WebcataItemsImporter:
         rec = WebcataItemRecordSchema(**raw)  # バリデーション＆型変換
 
         # Create or update item record
-        item_payload = to_item_upsert_payload_from_record(rec, pcode, ccode)
-        item = await self.item_repo.upsert_from_payload(
-            item_payload, skip_update_cols=[
-                "label", "label_for_printing"
-            ])
+        item_payload = to_item_upsert_payload_from_record(rec)
+        await self.item_repo.upsert_from_payload(item_payload)
 
         # Create planning_catalog_item record
         payload = rec.model_dump(exclude_none=True)  # None を除外して dict に変換
 
         await self.plan_cat_item_repo.upsert({
             "planning_catalog_id": pc_id,
-            "item_code": item.code,
-            **payload
+            "catalog_item_code": rec.catalog_item_code,
+            ** payload
         })
 
     async def _get_or_create_pcatalog(self, pcode: str, ccode: str) -> int:
+        key = (pcode, ccode)
+        pc_id = self._pc_cache.get(key)
+        if pc_id is not None:
+            return pc_id
+
+        created_parent = False
+
         if pcode not in self._seen_plannings:
-            await self.plan_repo.get_or_create(pcode)
+            await self.plan_repo.get_or_create(pcode)  # ここでは flush しない前提
             self._seen_plannings.add(pcode)
+            created_parent = True
+
         if ccode not in self._seen_catalogs:
             await self.cat_repo.get_or_create(ccode)
             self._seen_catalogs.add(ccode)
-        key = (pcode, ccode)
-        if key not in self._pc_cache:
-            pc = await self.plan_cat_repo.get_or_create(pcode, ccode)
-            self._pc_cache[key] = pc.id
-        return self._pc_cache[key]
+            created_parent = True
+
+        # 親を新規作成したときだけ flush（FK整合のため）
+        if created_parent:
+            await self.session.flush()
+
+        pc = await self.plan_cat_repo.get_or_create(
+            pcode, ccode, flush_on_create=True
+        )
+        self._pc_cache[key] = pc.id
+        return pc.id
 
     def _validate_records(self, records: list[dict[str, Any]]) -> None:
         """

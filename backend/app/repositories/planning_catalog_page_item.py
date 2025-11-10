@@ -20,75 +20,33 @@ from app.schemas.common.pagination import Order
 class PlanningCatalogPageItemRepository(
     BaseRepository[PCPI]
 ):
+    _UNIQUE = ("planning_catalog_page_id", "planning_catalog_item_id")
+
     def __init__(self, session: AsyncSession):
-        super().__init__(PCPI, session)
+        super().__init__(PCPI, session, computed_fields={"slot_area"})
 
-
-# repositories/planning_catalog_page_item.py
-
-    async def upsert_by_planning_catalog_item(
+    async def upsert(
         self,
-        planning_catalog_page_id: int,
-        planning_catalog_item_id: int,
         data: dict[str, Any],
         *,
-        lock_existing: bool = True,
         skip_update_cols: Sequence[str] | None = None,
+        flush_on_create: bool = False
     ) -> PCPI:
-        """
-        一意キー: (planning_catalog_page_id, planning_catalog_item_id)
-        - 外側Tx前提（async with session.begin():）
-        - 競合は _safe_insert_new() の SAVEPOINT + flush で局所ロールバック
-        - flush/commit/rollback はここではしない
-        """
-        # 既存取得（必要なら行ロック）
-        stmt = select(PCPI).where(
-            PCPI.planning_catalog_page_id == planning_catalog_page_id,
-            PCPI.planning_catalog_item_id == planning_catalog_item_id,
+        # Ensure all unique keys are present
+        uniq = getattr(self, "_UNIQUE")
+        if not uniq:
+            raise ValueError("Unique keys are not defined.")
+        missing = [k for k in uniq if data.get(k) is None]
+        if missing:
+            raise ValueError(
+                f"required unique key(s) missing: {', '.join(missing)}")
+
+        return await self.upsert_by_unique_serial(
+            data,
+            unique_keys=self._UNIQUE,
+            skip_update_cols=skip_update_cols,
+            flush_on_create=flush_on_create
         )
-        if lock_existing:
-            stmt = stmt.with_for_update()
-        res = await self.session.execute(stmt)
-        obj = res.scalars().one_or_none()
-
-        # ペイロード整形（モデル定義に存在するキーだけ）
-        payload = self._filter_payload(data)
-        # スロット位置など計算フィールドは外す
-        payload.pop("slot_area", None)
-
-        # Create new item
-        if obj is None:
-            insert_payload = {
-                "planning_catalog_page_id": planning_catalog_page_id,
-                "planning_catalog_item_id": planning_catalog_item_id,
-                **payload,
-            }
-            obj = await self._safe_insert_new(insert_payload)
-            if obj is not None:
-                return obj
-
-            res = await self.session.execute(stmt)
-            obj = res.scalars().one_or_none()
-            if obj is None:
-                raise RuntimeError("race insert failed unexpectedly")
-            return obj
-
-        # 既存あり → 差分更新
-        skip = set(skip_update_cols or ())
-        for col in PCPI.__mapper__.columns:
-            key = col.key
-            # 複合一意キーは更新しない
-            if key in ("planning_catalog_page_id", "planning_catalog_item_id"):
-                continue
-            if key in skip or key not in payload:
-                continue
-            new_val = payload[key]
-            if new_val is None:
-                continue  # Noneで潰さない方針
-            if getattr(obj, key) != new_val:
-                setattr(obj, key, new_val)
-
-        return obj
 
     def build_list_query(
         self,

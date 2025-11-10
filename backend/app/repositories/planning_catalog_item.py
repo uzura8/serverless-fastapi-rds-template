@@ -1,5 +1,5 @@
 from typing import Any, Sequence
-from sqlalchemy import select, and_
+# from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import PlanningCatalogItemModel
 from .base import BaseRepository
@@ -8,6 +8,8 @@ from .base import BaseRepository
 class PlanningCatalogItemRepository(BaseRepository[
     PlanningCatalogItemModel
 ]):
+    _UNIQUE = ("planning_catalog_id", "catalog_item_code")
+
     def __init__(self, session: AsyncSession):
         super().__init__(PlanningCatalogItemModel, session)
 
@@ -15,57 +17,21 @@ class PlanningCatalogItemRepository(BaseRepository[
         self,
         data: dict[str, Any],
         *,
-        lock_existing: bool = True,
         skip_update_cols: Sequence[str] | None = None,
+        flush_on_create: bool = False
     ) -> PlanningCatalogItemModel:
-        """
-        一意キー: (planning_catalog_id, catalog_item_code)
-        """
-        payload = self._filter_payload(data)
-        pc_id = payload.get("planning_catalog_id")
-        ci_code = payload.get("catalog_item_code")
-        if pc_id is None or ci_code is None:
+        # Ensure all unique keys are present
+        uniq = getattr(self, "_UNIQUE")
+        if not uniq:
+            raise ValueError("Unique keys are not defined.")
+        missing = [k for k in uniq if data.get(k) is None]
+        if missing:
             raise ValueError(
-                "planning_catalog_id and catalog_item_code are required")
+                f"required unique key(s) missing: {', '.join(missing)}")
 
-        stmt = select(PlanningCatalogItemModel).where(
-            and_(
-                PlanningCatalogItemModel.planning_catalog_id == pc_id,
-                PlanningCatalogItemModel.catalog_item_code == ci_code,
-            )
+        return await self.upsert_by_unique_serial(
+            data,
+            unique_keys=self._UNIQUE,
+            skip_update_cols=skip_update_cols,
+            flush_on_create=flush_on_create
         )
-        if lock_existing:
-            stmt = stmt.with_for_update()
-
-        res = await self.session.execute(stmt)
-        obj = res.scalars().one_or_none()
-
-        # create new item
-        if obj is None:
-            obj = await self._safe_insert_new(payload)
-            if obj is not None:
-                return obj
-
-            # レース負け → 取り直し
-            res = await self.session.execute(stmt)
-            obj = res.scalars().one_or_none()
-            if obj is None:
-                raise RuntimeError("race insert failed unexpectedly")
-            return obj
-
-        # update
-        skip = set(skip_update_cols or ())
-        for col in PlanningCatalogItemModel.__mapper__.columns:
-            key = col.key
-            if key in ("planning_catalog_id", "catalog_item_code"):
-                # 複合一意キーは更新しない
-                continue
-            if key in skip or key not in payload:
-                continue
-            new_val = payload[key]
-            if new_val is None:
-                continue
-            if getattr(obj, key) != new_val:
-                setattr(obj, key, new_val)
-
-        return obj

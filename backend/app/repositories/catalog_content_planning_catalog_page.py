@@ -12,7 +12,11 @@ class CatalogContentPlanningCatalogPageRepository(
         super().__init__(CatalogContentPlanningCatalogPageModel, session)
 
     async def get_or_create(
-        self, catalog_content_id: int, planning_catalog_page_id: int
+        self,
+        catalog_content_id: int,
+        planning_catalog_page_id: int,
+        *,
+        flush_on_create: bool = False
     ) -> CatalogContentPlanningCatalogPageModel:
         """
         catalog_content_id と planning_catalog_page_id に対応する CatalogContentPlanningCatalogPageModel を取得し、
@@ -23,23 +27,16 @@ class CatalogContentPlanningCatalogPageRepository(
             CatalogContentPlanningCatalogPageModel.planning_catalog_page_id == planning_catalog_page_id,
         )
         res = await self.session.execute(stmt)
-        rel = res.scalars().first()
-        if rel is not None:
-            return rel
+        ccpcp = res.scalars().first()
+        if ccpcp is not None:
+            return ccpcp
 
-        payload: dict[str, Any] = {
-            "catalog_content_id": catalog_content_id,
-            "planning_catalog_page_id": planning_catalog_page_id,
-        }
+        ccpcp = CatalogContentPlanningCatalogPageModel(
+            catalog_content_id=catalog_content_id,
+            planning_catalog_page_id=planning_catalog_page_id,
+        )
+        self.session.add(ccpcp)
+        if flush_on_create:
+            await self.session.flush([ccpcp])  # PK確定
 
-        # 同時挿入レースは SAVEPOINT で吸収
-        rel = await self._safe_insert_new(payload)
-        if rel is not None:
-            return rel
-
-        # 先着が挿入済み。取り直して返す
-        res = await self.session.execute(stmt)
-        rel = res.scalars().first()
-        if rel is None:
-            raise RuntimeError("race insert failed unexpectedly")
-        return rel
+        return ccpcp

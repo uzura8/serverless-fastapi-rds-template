@@ -1,5 +1,5 @@
 from typing import Any, Sequence
-from sqlalchemy import select
+# from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import PlanningCatalogItemDetailModel
 from .base import BaseRepository
@@ -8,6 +8,8 @@ from .base import BaseRepository
 class PlanningCatalogItemDetailRepository(BaseRepository[
     PlanningCatalogItemDetailModel
 ]):
+    _UNIQUE = ("planning_catalog_item_id",)
+
     def __init__(self, session: AsyncSession):
         super().__init__(PlanningCatalogItemDetailModel, session)
 
@@ -16,43 +18,20 @@ class PlanningCatalogItemDetailRepository(BaseRepository[
         data: dict[str, Any],
         *,
         skip_update_cols: Sequence[str] | None = None,
-        lock_existing: bool = True,
+        flush_on_create: bool = False
     ) -> PlanningCatalogItemDetailModel:
-        payload = self._filter_payload(data)
-        pci_id = payload.get("planning_catalog_item_id")
-        if pci_id is None:
-            raise ValueError("planning_catalog_item_id is required")
+        # Ensure all unique keys are present
+        uniq = getattr(self, "_UNIQUE")
+        if not uniq:
+            raise ValueError("Unique keys are not defined.")
+        missing = [k for k in uniq if data.get(k) is None]
+        if missing:
+            raise ValueError(
+                f"required unique key(s) missing: {', '.join(missing)}")
 
-        stmt = select(PlanningCatalogItemDetailModel).where(
-            PlanningCatalogItemDetailModel.planning_catalog_item_id == pci_id
+        return await self.upsert_by_unique_serial(
+            data,
+            unique_keys=self._UNIQUE,
+            skip_update_cols=skip_update_cols,
+            flush_on_create=flush_on_create
         )
-        if lock_existing:
-            stmt = stmt.with_for_update()
-
-        res = await self.session.execute(stmt)
-        obj = res.scalars().one_or_none()
-
-        if obj is None:
-            obj = await self._safe_insert_new(payload)
-            if obj is not None:
-                return obj
-
-            # レース負け → 取り直し
-            res = await self.session.execute(stmt)
-            obj = res.scalars().one_or_none()
-            if obj is None:
-                raise RuntimeError("race insert failed unexpectedly")
-            return obj
-
-        skip = set(skip_update_cols or ())
-        for col in PlanningCatalogItemDetailModel.__mapper__.columns:
-            key = col.key
-            if key in skip or key not in payload:
-                continue
-            new_val = payload[key]
-            if new_val is None:
-                continue
-            if getattr(obj, key) != new_val:
-                setattr(obj, key, new_val)
-
-        return obj
