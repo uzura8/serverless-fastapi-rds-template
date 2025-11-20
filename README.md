@@ -354,6 +354,21 @@ source develop/env.sh
 
 #### DB Setup
 
+##### Start Local MySQL
+
+```bash
+cd (project_root/)backend
+sh develop/docker_mysql_run.sh
+```
+
+##### Create Local DB
+
+```bash
+echo "CREATE DATABASE your-db-name DEFAULT CHARACTER SET utf8mb4 DEFAULT COLLATE utf8mb4_0900_ai_ci" | mysql -u your-username -p -P3306 -h 127.0.0.1
+```
+
+##### Execute CLI commands
+
 ```bash
 cd (project_root/)backend
 poetry run pal-items-cli --help
