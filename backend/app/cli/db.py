@@ -10,6 +10,44 @@ from app.db.seeds.catalogs import seed_catalogs
 app = typer.Typer(help="DB操作系コマンド")
 
 
+@app.command("drop-db")
+def drop_db():
+    """
+    全テーブルを drop します
+    """
+    # 非同期関数を同期的に実行
+    asyncio.run(_drop_db_async())
+
+
+async def _drop_db_async():
+    """非同期でスキーマを drop_all します"""
+    typer.echo("ドロップ中…")
+    async with async_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+    # 接続プールをクリーンアップ
+    await async_engine.dispose()
+    typer.secho("ドロップ完了", fg=typer.colors.GREEN)
+
+
+@app.command("create-db")
+def create_db():
+    """
+    全テーブルを作成します
+    """
+    # 非同期関数を同期的に実行
+    asyncio.run(_create_db_async())
+
+
+async def _create_db_async():
+    """非同期でスキーマを create_all します"""
+    typer.echo("テーブル作成中…")
+    async with async_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    # 接続プールをクリーンアップ
+    await async_engine.dispose()
+    typer.secho("テーブル作成完了", fg=typer.colors.GREEN)
+
+
 @app.command("reset-db")
 def reset_db():
     """
