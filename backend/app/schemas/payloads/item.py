@@ -8,7 +8,11 @@ class ItemUpsertPayload(TypedDict, total=False):
     """
     code: str
     label_for_printing: str
-    last_price_inc_tax: Optional[int]
     last_planning_code: Optional[str]
     last_catalog_code: Optional[str]
     last_catalog_item_code: Optional[str]
+    price_inc_tax: Optional[int]
+    price_ex_tax: Optional[int]
+    lead: Optional[str]
+    image_code: Optional[str]
+    deliv_temp_type: Optional[str]

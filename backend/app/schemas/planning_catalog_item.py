@@ -24,18 +24,6 @@ class PlanningCatalogItemBaseSchema(ItemBaseSchema):
         length=8,
         json_schema_extra={'example': '12345678'}
     )
-    price_inc_tax: int | None = Field(
-        default=None,
-        description="組合員供給価格",
-        ge=0,
-        json_schema_extra={'example': 2000}
-    )
-    price_ex_tax: int | None = Field(
-        default=None,
-        description="本体価格",
-        ge=0,
-        json_schema_extra={'example': 1852}
-    )
 
 
 class PlanningCatalogItemSchema(PlanningCatalogItemBaseSchema):

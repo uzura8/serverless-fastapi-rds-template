@@ -7,6 +7,7 @@ from app.models import (
     PlanningCatalogPageItemModel as PCPI,
     PlanningCatalogPageModel as PCP,
     PlanningCatalogItemModel as PCI,
+    PlanningCatalogItemDetailModel as PCID,
     PlanningCatalogModel as PC,
     # CatalogContentPlanningCatalogPageModel as CCPCP,
     # CatalogContentModel as CC,
@@ -63,6 +64,7 @@ class PlanningCatalogPageItemRepository(
         pcp = aliased(PCP)
         pci = aliased(PCI)
         pc = aliased(PC)
+        pcid = aliased(PCID)
 
         stmt = (
             select(
@@ -77,15 +79,15 @@ class PlanningCatalogPageItemRepository(
                 pci.label.label("label"),
                 pci.label_for_printing.label("label_for_printing"),
                 pci.lead.label("lead"),
-                pci.notice_text.label("notice_text"),
-                pci.spec_text.label("spec_text"),
                 pci.image_code.label("image_code"),
                 pci.deliv_temp_type.label("deliv_temp_type"),
-                pci.tasteable_days.label("tastable_days"),
-                pci.consumable_days.label("consumable_days"),
-                pci.consumable_after_deliv.label("consumable_after_deliv"),
                 pci.price_inc_tax.label("price_inc_tax"),
                 pci.price_ex_tax.label("price_ex_tax"),
+                pcid.notice_text.label("notice_text"),
+                pcid.spec_text.label("spec_text"),
+                pcid.tasteable_days.label("tastable_days"),
+                pcid.consumable_days.label("consumable_days"),
+                pcid.consumable_after_deliv.label("consumable_after_deliv"),
                 PCPI.slot_size.label("slot_size"),
                 PCPI.slot_area.label("slot_area"),
                 PCPI.pos_x.label("pos_x"),
@@ -94,6 +96,7 @@ class PlanningCatalogPageItemRepository(
             .select_from(PCPI)
             .join(pcp, PCPI.planning_catalog_page_id == pcp.id, isouter=True)
             .join(pci, PCPI.planning_catalog_item_id == pci.id, isouter=True)
+            .join(pcid, pci.id == pcid.planning_catalog_item_id, isouter=True)
             .join(pc, pcp.planning_catalog_id == pc.id, isouter=True)
         )
 

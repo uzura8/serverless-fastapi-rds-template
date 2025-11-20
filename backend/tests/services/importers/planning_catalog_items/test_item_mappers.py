@@ -32,13 +32,13 @@ def test_basic_mapping():
     assert payload["code"] == "00001234"
     assert payload["last_planning_code"] == "20250110"
     assert payload["last_catalog_code"] == "2"
-    assert payload["last_price_inc_tax"] == 500
+    assert payload["price_inc_tax"] == 500
 
     # None のフィールドは exclude_none=True により除外される
     assert "nullable_field" not in payload
 
     # 元のキーは消えている
-    for removed in ("item_code", "planning_code", "catalog_code", "price_inc_tax"):
+    for removed in ("item_code", "planning_code", "catalog_code"):
         assert removed not in payload
 
 
@@ -51,7 +51,7 @@ def test_default_price_when_missing():
         # price_inc_tax をあえて指定しない
     }
     payload = to_item_upsert_payload_from_record(DummySchema(src))
-    assert payload["last_price_inc_tax"] == 0
+    assert payload["price_inc_tax"] == 0
 
 
 def test_price_none_also_defaults_to_zero():
@@ -63,10 +63,10 @@ def test_price_none_also_defaults_to_zero():
         "price_inc_tax": None
     }
     payload = to_item_upsert_payload_from_record(DummySchema(src))
-    assert payload["last_price_inc_tax"] == 0
+    assert payload["price_inc_tax"] == 0
 
     # None は除外
     assert "nullable_field" not in payload
     # 元のキーは消えている
-    for removed in ("item_code", "planning_code", "catalog_code", "price_inc_tax"):
+    for removed in ("item_code", "planning_code", "catalog_code"):
         assert removed not in payload

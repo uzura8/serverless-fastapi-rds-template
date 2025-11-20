@@ -1,4 +1,3 @@
-from typing import Sequence
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.schemas.payloads.item import ItemUpsertPayload
 from app.models import ItemModel
@@ -43,7 +42,11 @@ class ItemRepository(BaseRepository[ItemModel]):
             "last_planning_code",
             "last_catalog_code",
             "last_catalog_item_code",
-            "last_price_inc_tax",
+            "price_inc_tax",
+            "price_ex_tax",
+            "lead",
+            "image_code",
+            "deliv_temp_type",
         }
 
         # 実更新

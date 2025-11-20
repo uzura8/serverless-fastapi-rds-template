@@ -13,7 +13,7 @@ async def test_upsert_creates_new_item(fake_session_factory):
         "last_planning_code": "20250110",
         "last_catalog_code": "002",
         "label": "Item A",
-        "last_price_inc_tax": 100,
+        "price_inc_tax": 100,
     }
     repo = ItemRepository(session=fake_session)
 
@@ -38,7 +38,7 @@ async def test_upsert_updates_existing_item_locks(fake_session_factory):
         "last_planning_code": "20250110",
         "last_catalog_code": "002",
         "label": "Item A",
-        "last_price_inc_tax": 100,
+        "price_inc_tax": 100,
     }
     repo = ItemRepository(session=fake_session)
 
@@ -61,7 +61,7 @@ async def test_upsert_updates_existing_item_when_higher_priority(fake_session_fa
         label_for_printing="Old Label",
         last_planning_code="20250110",
         last_catalog_code="003",
-        last_price_inc_tax=100
+        price_inc_tax=100
     )
     # 既存取得させる
     fake_session = fake_session_factory(
@@ -73,7 +73,7 @@ async def test_upsert_updates_existing_item_when_higher_priority(fake_session_fa
         "last_planning_code": "20250110",
         "last_catalog_code": "002",
         "label": "New Label",
-        "last_price_inc_tax": 150
+        "price_inc_tax": 150
     }
     repo = ItemRepository(session=fake_session)
 
@@ -83,7 +83,7 @@ async def test_upsert_updates_existing_item_when_higher_priority(fake_session_fa
     assert existing.last_planning_code == "20250110"
     assert existing.last_catalog_code == "002"
     assert existing.label == "Old Label"
-    assert existing.last_price_inc_tax == 150
+    assert existing.price_inc_tax == 150
 
     # ロックの有無は実装次第（lock_existing=Trueにしているなら）
     fake_session.execute.assert_awaited()
@@ -104,7 +104,7 @@ async def test_upsert_keeps_priority_when_lower_priority_same_planning(fake_sess
         label_for_printing="Old Label",
         last_planning_code="20250110",
         last_catalog_code="002",
-        last_price_inc_tax=100,
+        price_inc_tax=100,
     )
     # get() で既存を返す → 更新パスへ
     fake_session = fake_session_factory(
@@ -116,7 +116,7 @@ async def test_upsert_keeps_priority_when_lower_priority_same_planning(fake_sess
         "last_planning_code": "20250110",  # 同一企画回
         "last_catalog_code": "003",        # 低優先（大きい番号）
         "label": "New Label",              # ラベルは skip 対象
-        "last_price_inc_tax": 150,         # 非条件フィールド → 更新される想定
+        "price_inc_tax": 150,         # 非条件フィールド → 更新される想定
     }
 
     repo = ItemRepository(session=fake_session)
@@ -126,7 +126,7 @@ async def test_upsert_keeps_priority_when_lower_priority_same_planning(fake_sess
     assert existing.last_planning_code == "20250110"
     assert existing.last_catalog_code == "002"     # ← 003 にはならない
     assert existing.label == "Old Label"
-    assert existing.last_price_inc_tax == 100
+    assert existing.price_inc_tax == 100
 
     # 既存更新なので add されない／ロック取得の execute は呼ばれる実装なら通す
     fake_session.add.assert_not_called()
@@ -145,7 +145,7 @@ async def test_upsert_skips_priority_update_and_only_updates_other_fields(fake_s
         label_for_printing="Label",
         last_planning_code="20250110",
         last_catalog_code="002",
-        last_price_inc_tax=100
+        price_inc_tax=100
     )
     # fake_session = fake_session_factory(execute_return=existing)
     fake_session = fake_session_factory(
@@ -157,7 +157,7 @@ async def test_upsert_skips_priority_update_and_only_updates_other_fields(fake_s
         "last_planning_code": "20250101",  # 過去
         "last_catalog_code": "003",        # 低優先
         "label": "Updated Label",
-        "last_price_inc_tax": 120,
+        "price_inc_tax": 120,
     }
     repo = ItemRepository(session=fake_session)
 
@@ -167,7 +167,7 @@ async def test_upsert_skips_priority_update_and_only_updates_other_fields(fake_s
     assert existing.last_planning_code == "20250110"
     assert existing.last_catalog_code == "002"
     assert existing.label == "Label"
-    assert existing.last_price_inc_tax == 100
+    assert existing.price_inc_tax == 100
 
     fake_session.execute.assert_awaited()
     fake_session.flush.assert_not_awaited()
