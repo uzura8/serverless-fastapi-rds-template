@@ -49,6 +49,10 @@ class BaseRepository(Generic[ModelT]):
         self._computed_fields: FrozenSet[str] = frozenset(computed_fields)
 
     def _filter_payload(self, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """
+        ペイロードから model の有効カラムのみを抽出。
+        計算カラムは除外。
+        """
         return {
             k: v for k, v in payload.items()
             if k in self._valid_fields and k not in self._computed_fields  # Exclude computed fields
@@ -288,7 +292,15 @@ class BaseRepository(Generic[ModelT]):
         - lock_existing=True の場合、既存行が見つかったときに PK 等価条件で FOR UPDATE を取得する
         （存在しない場合のギャップロックを避けるため、存在チェックとは分けて発行）
         """
+        # ① unique_keys がモデルに実在するカラムかチェック（バグ検知用）
+        invalid_keys = [k for k in unique_keys if k not in self._valid_fields]
+        if invalid_keys:
+            raise ValueError(
+                f"{self.model.__name__} に存在しないカラムが unique_keys に含まれています: {invalid_keys}"
+            )
+
         payload = self._filter_payload(data)
+
         # unique_keys の値が揃っているかチェック
         missing = [k for k in unique_keys if k not in payload]
         if missing:
