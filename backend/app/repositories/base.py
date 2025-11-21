@@ -210,13 +210,40 @@ class BaseRepository(Generic[ModelT]):
         except IntegrityError:
             return None
 
-    async def get_one_for_update(self, *where) -> ModelT | None:
-        res = await self.session.execute(
-            select(self.model)
-            .where(*where)
-            .with_for_update()
-        )
-        return res.scalar_one_or_none()
+    async def _create_new(
+        self,
+        payload: dict[str, Any],
+        *,
+        flush_on_create: bool,
+    ) -> ModelT:
+        obj = self.model(**payload)  # type: ignore[call-arg]
+        self.session.add(obj)
+        if flush_on_create:
+            await self.session.flush([obj])
+        return obj
+
+    def _apply_diff_update(
+        self,
+        obj: ModelT,
+        payload: dict[str, Any],
+        *,
+        skip_update_cols: Sequence[str] | None,
+        allow_conditional_update: bool,
+        conditional_update_cols: Collection[str] | None,
+    ) -> ModelT:
+        skip = set(skip_update_cols or ())
+        cond = set(conditional_update_cols or ())
+
+        for k, v in payload.items():
+            if k in skip:
+                continue
+            if k in cond and not allow_conditional_update:
+                continue
+            if v is None:
+                continue
+            if getattr(obj, k, None) != v:
+                setattr(obj, k, v)
+        return obj
 
     async def upsert_serial(
         self,
@@ -241,13 +268,9 @@ class BaseRepository(Generic[ModelT]):
         pk_value = payload.get(pk_field)
         obj = await self.session.get(self.model, pk_value) if pk_value is not None else None
 
+        # 新規の場合
         if obj is None:
-            # 新規
-            obj = self.model(**payload)  # type: ignore[call-arg]
-            self.session.add(obj)
-            if flush_on_create:
-                await self.session.flush([obj])  # PK確定
-            return obj
+            return await self._create_new(payload, flush_on_create=flush_on_create)
 
         # 既存 → 必要なら行ロック（PK等価条件で）
         if lock_existing:
@@ -259,19 +282,13 @@ class BaseRepository(Generic[ModelT]):
             )
 
         # 既存 → 差分更新
-        skip = set(skip_update_cols or ())
-        cond = set(conditional_update_cols or ())
-
-        for k, v in payload.items():
-            if k in skip:
-                continue
-            if k in cond and not allow_conditional_update:
-                continue
-            if v is None:
-                continue
-            if getattr(obj, k, None) != v:
-                setattr(obj, k, v)
-        return obj
+        return self._apply_diff_update(
+            obj,
+            payload,
+            skip_update_cols=skip_update_cols,
+            allow_conditional_update=allow_conditional_update,
+            conditional_update_cols=conditional_update_cols,
+        )
 
     async def upsert_by_unique_serial(
         self,
@@ -317,13 +334,9 @@ class BaseRepository(Generic[ModelT]):
         res = await self.session.execute(select(self.model).where(*wheres))
         obj = res.scalar_one_or_none()
 
+        # 新規の場合
         if obj is None:
-            # 新規
-            obj = self.model(**payload)  # type: ignore[call-arg]
-            self.session.add(obj)
-            if flush_on_create:
-                await self.session.flush([obj])  # PK確定
-            return obj
+            return await self._create_new(payload, flush_on_create=flush_on_create)
 
         # 既存 → 必要なら行ロック（PK 等価条件で）
         if lock_existing:
@@ -343,17 +356,10 @@ class BaseRepository(Generic[ModelT]):
                 )
 
         # 既存 → 差分更新
-        skip = set(skip_update_cols or ())
-        cond = set(conditional_update_cols or ())
-
-        for k, v in payload.items():
-            if k in skip:
-                continue
-            if k in cond and not allow_conditional_update:
-                continue
-            if v is None:
-                continue
-            if getattr(obj, k, None) != v:
-                setattr(obj, k, v)
-
-        return obj
+        return self._apply_diff_update(
+            obj,
+            payload,
+            skip_update_cols=skip_update_cols,
+            allow_conditional_update=allow_conditional_update,
+            conditional_update_cols=conditional_update_cols,
+        )
