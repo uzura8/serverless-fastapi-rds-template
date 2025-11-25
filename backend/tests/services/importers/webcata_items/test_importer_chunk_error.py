@@ -108,7 +108,7 @@ async def test_chunk_error_marks_unsaved_and_reraises(tmp_path, monkeypatch):
     class ItemRepo:
         def __init__(self, s): ...
 
-        async def upsert_from_payload(self, payload, *, lock_existing=True, skip_update_cols=None):
+        async def upsert_from_payload(self, payload, *, lock_existing=True, skip_update_cols=None, flush_on_create=False):
             return type("I", (object,), {"code": payload["code"]})()
 
     # 2 チャンク目で落とす
@@ -116,11 +116,26 @@ async def test_chunk_error_marks_unsaved_and_reraises(tmp_path, monkeypatch):
         def __init__(self, s):
             self.calls = 0
 
-        async def upsert(self, data, *, lock_existing=True, skip_update_cols=None):
+        async def upsert(self, data, *, lock_existing=True, skip_update_cols=None, flush_on_create=False):
             self.calls += 1
             if self.calls >= 3:
                 from sqlalchemy.exc import SQLAlchemyError
                 raise SQLAlchemyError("boom")
+
+    class PlanItemRepo:
+        def __init__(self, s):
+            ...
+
+        async def upsert_from_payload(
+            self,
+            payload,
+            *,
+            lock_existing=True,
+            skip_update_cols=None,
+            flush_on_create=False,
+        ):
+            # このテストでは挙動に影響しないので no-op でOK
+            return None
 
     # 差し替え
     monkeypatch.setattr(imp_mod, "PlanningRepository", PlanRepo, raising=True)
@@ -131,6 +146,8 @@ async def test_chunk_error_marks_unsaved_and_reraises(tmp_path, monkeypatch):
     monkeypatch.setattr(imp_mod, "ItemRepository", ItemRepo, raising=True)
     monkeypatch.setattr(imp_mod, "PlanningCatalogItemRepository",
                         PlanCatItemRepo, raising=True)
+    monkeypatch.setattr(imp_mod, "PlanningItemRepository",
+                        PlanItemRepo, raising=True)  # ← これ追加
 
     imp = WebcataItemsImporter(file_path=tmp_path / "dummy.csv", chunk_size=2)
     imp.session = fake_sess  # セッション注入

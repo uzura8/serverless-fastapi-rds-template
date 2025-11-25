@@ -17,6 +17,7 @@ from app.repositories import (
     PlanningCatalogPageItemRepository,
     CatalogContentPlanningCatalogPageRepository,
     PlanningCatalogPageRepository,
+    PlanningItemRepository,
     ItemRepository,
 )
 from app.services.importers.planning_catalog_items.item_mapper import to_item_upsert_payload_from_record
@@ -49,6 +50,7 @@ class PlanningCatalogItemsImporter:
         self.plan_cat_page_repo = None  # PlanningCatalogPageRepository
         self.plan_cat_page_item_repo = None  # PlanningCatalogPageItemRepository
         self.cat_cont_pcp_repo = None  # CatalogContentPlanningCatalogPageRepository
+        self.plan_item_repo = None  # PlanningItemRepository
         self.item_repo = None  # ItemRepository
 
     def run(self):
@@ -112,6 +114,7 @@ class PlanningCatalogItemsImporter:
             self.session)
         self.plan_cat_page_item_repo = PlanningCatalogPageItemRepository(
             self.session)
+        self.plan_item_repo = PlanningItemRepository(self.session)
         self.item_repo = ItemRepository(self.session)
         try:
             for offset in range(0, total, self.chunk_size):
@@ -159,6 +162,14 @@ class PlanningCatalogItemsImporter:
             "planning_catalog_id": pc_id,
             **payload
         }, flush_on_create=True)
+
+        # Create planning_item record
+        await self.plan_item_repo.upsert_from_payload({
+            "planning_code": pcode,
+            "item_code": item.code,
+            "source_catalog_code": ccode,
+            "source_catalog_item_code": rec.catalog_item_code
+        })
 
         # Create planning_catalog_page record
         plan_cat_page = await self.plan_cat_page_repo.get_or_create(

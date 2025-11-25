@@ -13,6 +13,7 @@ from app.repositories import (
     CatalogRepository,
     PlanningCatalogRepository,
     PlanningCatalogItemRepository,
+    PlanningItemRepository,
     ItemRepository,
 )
 from app.services.importers.planning_catalog_items.item_mapper import to_item_upsert_payload_from_record
@@ -37,6 +38,7 @@ class WebcataItemsImporter:
         self.plan_cat_repo = None  # PlanningCatalogRepository
         self.plan_cat_item_repo = None  # PlanningCatalogItemRepository
         self.plan_cat_item_detail_repo = None  # PlanningCatalogItemDetailRepository
+        self.plan_item_repo = None  # PlanningItemRepository
         self.item_repo = None  # ItemRepository
 
         self._cat_codes: set[str] = set()
@@ -121,6 +123,7 @@ class WebcataItemsImporter:
         self.cat_repo = CatalogRepository(self.session)
         self.plan_cat_repo = PlanningCatalogRepository(self.session)
         self.plan_cat_item_repo = PlanningCatalogItemRepository(self.session)
+        self.plan_item_repo = PlanningItemRepository(self.session)
         self.item_repo = ItemRepository(self.session)
 
     async def _import_in_chunks(self, records: list[dict]):
@@ -158,7 +161,7 @@ class WebcataItemsImporter:
 
         # Create or update item record
         item_payload = to_item_upsert_payload_from_record(rec)
-        await self.item_repo.upsert_from_payload(item_payload)
+        await self.item_repo.upsert_from_payload(item_payload, flush_on_create=True)
 
         # Create planning_catalog_item record
         payload = rec.model_dump(exclude_none=True)  # None を除外して dict に変換
@@ -167,6 +170,14 @@ class WebcataItemsImporter:
             "planning_catalog_id": pc_id,
             "catalog_item_code": rec.catalog_item_code,
             ** payload
+        })
+
+        # Create planning_item record
+        await self.plan_item_repo.upsert_from_payload({
+            "planning_code": pcode,
+            "item_code": rec.item_code,
+            "source_catalog_code": ccode,
+            "source_catalog_item_code": rec.catalog_item_code
         })
 
     async def _get_or_create_pcatalog(self, pcode: str, ccode: str) -> int:

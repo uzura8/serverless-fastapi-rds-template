@@ -129,6 +129,21 @@ async def test_chunk_commit_and_caching(tmp_path, monkeypatch):
             pci_calls.append(
                 (payload["planning_catalog_id"], payload["item_code"]))
 
+    class PlanItemRepo:
+        def __init__(self, s):
+            ...
+
+        async def upsert_from_payload(
+            self,
+            payload,
+            *,
+            lock_existing=True,
+            skip_update_cols=None,
+            flush_on_create=False,
+        ):
+            # このテストでは挙動に影響しないので no-op でOK
+            return None
+
     monkeypatch.setattr(imp_mod, "PlanningRepository", PlanRepo, raising=True)
     monkeypatch.setattr(imp_mod, "CatalogRepository", CatRepo, raising=True)
     monkeypatch.setattr(imp_mod, "PlanningCatalogRepository",
@@ -136,6 +151,8 @@ async def test_chunk_commit_and_caching(tmp_path, monkeypatch):
     monkeypatch.setattr(imp_mod, "PlanningCatalogItemRepository",
                         PlanCatItemRepo, raising=True)
     monkeypatch.setattr(imp_mod, "ItemRepository", ItemRepo, raising=True)
+    monkeypatch.setattr(imp_mod, "PlanningItemRepository",
+                        PlanItemRepo, raising=True)
 
     # データ: p/c の重複を混ぜてキャッシュ動作を見る
     records = [

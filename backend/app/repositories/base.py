@@ -94,34 +94,65 @@ class BaseRepository(Generic[ModelT]):
         await self.session.refresh(instance)
         return instance
 
-    async def get(
-        self,
-        record_id: int,
-        load_relations: list[str] = None
-    ) -> Optional[ModelT]:
-        """Get a record by its ID."""
-        query = select(self.model).filter_by(id=record_id)
-        if load_relations:
-            for relation in load_relations:
-                if '.' in relation:
-                    # nested relation: e.g. "parent.child"
-                    parts = relation.split('.')
-                    current_model = self.model
-                    option = None
-                    for part in parts:
-                        attr = getattr(current_model, part)
-                        current_model = attr.property.mapper.class_
-                        if option is None:
-                            option = joinedload(attr)
-                        else:
-                            option = option.joinedload(attr)
-                    query = query.options(option)
-                else:
-                    query = query.options(selectinload(
-                        getattr(self.model, relation)))
+    def _build_load_options(self, load_relations: list[str] | None):
+        if not load_relations:
+            return ()
+        opts = []
+        for relation in load_relations:
+            if "." in relation:
+                parts = relation.split(".")
+                current_model = self.model
+                opt = None
+                for part in parts:
+                    attr = getattr(current_model, part)
+                    current_model = attr.property.mapper.class_
+                    opt = joinedload(
+                        attr) if opt is None else opt.joinedload(attr)
+                opts.append(opt)
+            else:
+                opts.append(selectinload(getattr(self.model, relation)))
+        return tuple(opts)
 
-        result = await self.session.execute(query)
-        return result.unique().scalar_one_or_none()
+    async def get_by_pk(self, pk, load_relations: list[str] | None = None) -> Optional[ModelT]:
+        """
+        主キーで1件取得。単一PKは値そのまま、複合PKは dict で指定:
+        repo.get({"tenant_id": 1, "id": 10})
+        """
+        mapper = inspect(self.model)
+        pk_cols = mapper.primary_key
+
+        if len(pk_cols) == 1 and not isinstance(pk, dict):
+            where = (pk_cols[0] == pk,)
+        elif isinstance(pk, dict):
+            where = tuple(getattr(self.model, k) == v for k, v in pk.items())
+        else:
+            raise ValueError("Composite PK は dict で渡して")
+
+        stmt = select(self.model).where(*where).limit(1).options(
+            *self._build_load_options(load_relations)
+        )
+        return await self.session.scalar(stmt)
+
+    async def find_one_by(
+        self,
+        *where,  # 例: Model.col1 == x, Model.col2 == y
+        load_relations: list[str] | None = None,
+    ) -> Optional[ModelT]:
+        stmt = (
+            select(self.model)
+            .where(*where)
+            .limit(1)
+            .options(*self._build_load_options(load_relations))
+        )
+        return await self.session.scalar(stmt)
+
+    async def get_by_unique(self, **kwargs) -> Optional[ModelT]:
+        """
+        ユニーク制約/インデックスを前提に、filter_by(**kwargs) で1件取得。
+        例: repo.get_by_unique(planning_code="20250101", item_code="00001234")
+        """
+        stmt = select(self.model).filter_by(**kwargs).limit(1)
+        return await self.session.scalar(stmt)
 
     async def get_all(
         self,
