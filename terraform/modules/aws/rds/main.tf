@@ -52,7 +52,7 @@ resource "aws_db_parameter_group" "mysql" {
   }
   parameter {
     name         = "time_zone"
-    value        = "Asia/Tokyo"
+    value        = "UTC"
     apply_method = "immediate"
   }
 
@@ -93,6 +93,66 @@ resource "aws_db_parameter_group" "mysql" {
   }
 }
 
+resource "aws_db_parameter_group" "mysql84" {
+  name   = join("-", [var.prj_prefix, "parameter-group-mysql84"])
+  family = "mysql8.4"
+
+  parameter {
+    name  = "character_set_server"
+    value = "utf8mb4"
+  }
+
+  parameter {
+    name  = "collation_server"
+    value = "utf8mb4_unicode_ci"
+  }
+
+  parameter {
+    name         = "time_zone"
+    value        = "UTC"
+    apply_method = "immediate"
+  }
+
+  parameter {
+    name         = "general_log"
+    value        = "0"
+    apply_method = "immediate"
+  }
+
+  parameter {
+    name         = "slow_query_log"
+    value        = "1"
+    apply_method = "immediate"
+  }
+
+  parameter {
+    name         = "long_query_time"
+    value        = "0.5"
+    apply_method = "immediate"
+  }
+
+  parameter {
+    name         = "log_output"
+    value        = "FILE"
+    apply_method = "immediate"
+  }
+
+  parameter {
+    name  = "max_connections"
+    value = "200"
+  }
+
+  parameter {
+    name  = "innodb_file_per_table"
+    value = "1"
+  }
+
+  parameter {
+    name  = "innodb_flush_log_at_trx_commit"
+    value = "1"
+  }
+}
+
 data "aws_iam_policy" "rds_monitoring_role" {
   arn = "arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
 }
@@ -121,12 +181,13 @@ resource "aws_db_instance" "db" {
   allocated_storage = var.db_allocated_storage
   engine            = var.db_engine
   engine_version    = var.db_engine_version
+  # allow_major_version_upgrade = true # メジャーバージョンアップを許可する場合に有効化
   instance_class    = var.db_instance_type
   storage_type      = var.db_block_volume_type
   username          = var.db_username
   password          = var.db_password
   #name             = var.db_name != "" ? var.db_name : ""
-  parameter_group_name                  = aws_db_parameter_group.mysql.name
+  parameter_group_name                  = aws_db_parameter_group.mysql.name # for mysql8.0
   performance_insights_enabled          = var.environment == "prd"
   performance_insights_retention_period = var.environment == "prd" ? 7 : null
   monitoring_interval                   = 60
