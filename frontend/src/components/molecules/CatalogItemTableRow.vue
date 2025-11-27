@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { ItemInfo, CatalogInfo } from '@/types/Service'
+import type { CatalogInfo } from '@/types/Service'
 import { itemImageUrl } from '@/utils/site.js'
 import type { components } from '@/types/api/types'
 import { computed, defineComponent } from 'vue'
