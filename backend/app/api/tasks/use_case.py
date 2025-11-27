@@ -1,7 +1,7 @@
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_session
-from app.exceptions import NotFound
+from app.core.errors import NotFound
 from app.schemas.task import TaskSchema
 from app.repositories import TaskRepository
 
@@ -45,7 +45,11 @@ class CreateTask:
         self.repo = repo
 
     async def execute(self, data: TaskSchema) -> TaskSchema:
-        return await self.repo.create(data)
+        obj = await self.repo.create(data)   # ← ここではまだ未コミット
+        await self.session.commit()          # ← ここでコミット
+        # サーバー側デフォルト（created_at=NOW(6) 等）も即返したい時だけ:
+        await self.session.refresh(obj)      # ← 必要なときだけ
+        return obj
 
 
 class UpdateTask:
@@ -58,10 +62,14 @@ class UpdateTask:
         self.repo = repo
 
     async def execute(self, task_id: int, data: TaskSchema) -> TaskSchema:
-        saved = await self.repo.get(task_id)
-        if saved is None:
-            raise NotFound('task', task_id)
-        return await self.repo.update(task_id, data)
+        # Repo.update は存在しないと None を返す実装
+        obj = await self.repo.update(task_id, data)
+        if obj is None:
+            raise NotFound("task", task_id)
+        await self.session.commit()
+        # 更新で DB 側が埋める列があるなら refresh（不要なら外してOK）
+        await self.session.refresh(obj)
+        return obj
 
 
 class DeleteTask:
@@ -74,7 +82,9 @@ class DeleteTask:
         self.repo = repo
 
     async def execute(self, task_id: int) -> None:
-        task = await self.repo.get(task_id)
-        if task is None:
-            raise NotFound('task', task_id)
-        return await self.repo.delete(task_id)
+        # Repo.delete は boolean を返す（commit しない）
+        ok = await self.repo.delete(task_id)
+        if not ok:
+            raise NotFound("task", task_id)
+        await self.session.commit()
+        return None

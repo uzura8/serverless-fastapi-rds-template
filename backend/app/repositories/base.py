@@ -10,24 +10,29 @@ from typing import (
     Type,
     TypeVar,
     Iterable,
+    Union
 )
+from dataclasses import dataclass
 from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.future import select
 from sqlalchemy.orm import (
-    # DeclarativeMeta,
     selectinload,
     joinedload,
 )
-from app.exceptions import NotFound, AlreadyExists, DatabaseError
 from app.db.base import Base
 
 
 # Type variables for generic typing
 ModelT = TypeVar("ModelT", bound=Base)
-# ModelT = TypeVar("ModelT", bound=DeclarativeMeta)
 SchemaT = TypeVar("SchemaType")
+
+
+@dataclass(frozen=True)
+class SaveResult(Generic[ModelT]):
+    obj: Optional[ModelT]           # update_only で未ヒット時は None
+    created: bool                   # 作成したら True
+    updated_fields: FrozenSet[str]  # 更新した列（作成時は空でOK）
 
 
 class BaseRepository(Generic[ModelT]):
@@ -57,42 +62,6 @@ class BaseRepository(Generic[ModelT]):
             k: v for k, v in payload.items()
             if k in self._valid_fields and k not in self._computed_fields  # Exclude computed fields
         }
-
-    async def commit_and_refresh(self, instance: ModelT) -> ModelT:
-        """
-        1) トランザクションをコミット
-        2) IntegrityError をエラ―コードで分岐してラップ
-           - 1452 → NotFoundError（FK違反）
-           - 1062 → AlreadyExistsError（UNIQUE違反）
-           - それ以外 → DatabaseError
-        3) コミット成功なら session.refresh → インスタンスを返す
-        """
-        # flush vs commit を切り替え
-        action = self.session.flush if self.session.in_transaction() else self.session.commit
-        try:
-            await action()
-        except IntegrityError as e:
-            await self.session.rollback()
-            orig = e.orig
-            code = orig.args[0] if (
-                hasattr(orig, "args") and orig.args) else None
-
-            if code == 1452:
-                raise NotFound(
-                    f"Parent record not found ({orig!r})") from e
-            elif code == 1062:
-                raise AlreadyExists(f"Duplicate entry ({orig!r})") from e
-            else:
-                raise DatabaseError(
-                    "Unexpected integrity error", original_exception=e) from e
-
-        except Exception as e:
-            await self.session.rollback()
-            raise DatabaseError("Unexpected database error",
-                                original_exception=e) from e
-
-        await self.session.refresh(instance)
-        return instance
 
     def _build_load_options(self, load_relations: list[str] | None):
         if not load_relations:
@@ -185,212 +154,180 @@ class BaseRepository(Generic[ModelT]):
         schema_or_dict: SchemaT | dict[str, Any]
     ) -> ModelT:
         """
-        schema.model_dump() で dict を取り出し、
-        model のコンストラクタに展開する。
+        既存の振る舞い（= その場でコミットして返す）を維持しつつ、
+        save(mode='create_only') に委譲する薄いラッパ。
         """
+        data: Mapping[str, Any]
         if isinstance(schema_or_dict, dict):
             data = schema_or_dict
         else:
+            # Pydantic v2 想定
             data = schema_or_dict.model_dump(exclude_unset=True)
 
-        new_record = self.model(**data)
-        self.session.add(new_record)
-        return await self.commit_and_refresh(new_record)
+        # create_only では identify は不要（save 側で存在チェックしない前提）
+        res = await self.save(
+            data,
+            identify=None,
+            mode="create_only",
+            null_policy="overwrite",
+            flush_on_create=True,   # 既存の「すぐ返す」挙動に寄せる
+        )
+        return res.obj
 
     async def update(
         self,
         record_id: int,
         schema: SchemaT
     ) -> Optional[ModelT]:
-        """Update a record."""
-        query = await self.session.execute(
-            select(self.model).filter_by(id=record_id)
-        )
-        record = query.scalar_one_or_none()
-        if not record:
-            return None
+        """
+        既存の「id で更新」APIと同じ見た目で、内部は save(mode='update_only') に委譲。
+        見つからなければ None を返す互換仕様のまま。
+        """
+        payload = schema.model_dump(exclude_unset=True)
+        payload["id"] = record_id  # identify 用
 
-        update_data = schema.model_dump(exclude_unset=True)
-        for field, value in update_data.items():
-            setattr(record, field, value)
-        # for key, value in schema.dict(exclude_unset=True).items():
-        #     setattr(record, key, value)
-        return await self.commit_and_refresh(record)
+        res = await self.save(
+            payload,
+            identify="id",
+            mode="update_only",   # 既存のみ更新。未登録なら作成しない
+            update_cols=None,     # None=制限なし（差分更新は save 側で判定）
+            null_policy="apply",  # 既存実装は None も上書きしていたため
+            lock_existing=True,   # 同一行の同時更新に強くする
+        )
+        return None if res.obj is None else res.obj
 
     async def delete(self, record_id: int) -> bool:
-        """Delete a record."""
-        query = await self.session.execute(
-            select(self.model).filter_by(id=record_id)
-        )
-        record = query.scalar_one_or_none()
-        if not record:
+        """
+        id で 1件削除。commit は呼び出し側（ユースケース層や get_session の外側）で行う。
+        見つからなければ False、削除したら True。
+        """
+        obj = await self.session.get(self.model, record_id)
+        if obj is None:
             return False
-        await self.session.delete(record)
-        await self.session.commit()
-        return True
 
-    async def _safe_insert_new(self, payload: Mapping[str, Any]) -> ModelT | None:
-        kwargs = self._filter_payload(payload)
-        try:
-            async with self.session.begin_nested():  # SAVEPOINT（局所ロールバック用）
-                obj = self.model(**kwargs)
-                self.session.add(obj)
-                # PK/UNIQUE 競合があればここで IntegrityError
-                await self.session.flush([obj])
-            return obj
-        except IntegrityError:
-            return None
+        await self.session.delete(obj)
+        # ここでは commit しない（UoW 一括コミット方針）
+        return True
 
     async def _create_new(
         self,
-        payload: dict[str, Any],
+        payload: Mapping[str, Any],
         *,
-        flush_on_create: bool,
+        flush_on_create: bool
     ) -> ModelT:
-        obj = self.model(**payload)  # type: ignore[call-arg]
+        obj = self.model(**payload)  # type: ignore[arg-type]
         self.session.add(obj)
         if flush_on_create:
-            await self.session.flush([obj])
+            await self.session.flush()
         return obj
 
     def _apply_diff_update(
         self,
         obj: ModelT,
-        payload: dict[str, Any],
+        payload: Mapping[str, Any],
         *,
-        skip_update_cols: Sequence[str] | None,
-        allow_conditional_update: bool,
-        conditional_update_cols: Collection[str] | None,
-    ) -> ModelT:
-        skip = set(skip_update_cols or ())
-        cond = set(conditional_update_cols or ())
+        update_cols: Optional[Collection[str]],
+        null_policy: str,  # "ignore" | "apply"
+    ) -> frozenset[str]:
+        """
+        update_cols=None のときは payload の全キーを対象。
+        null_policy="ignore" のとき None は上書きしない。
+        戻り値は実際に更新したカラム名セット。
+        """
+        allowed = set(update_cols) if update_cols is not None else set(
+            payload.keys())
+        changed: set[str] = set()
 
         for k, v in payload.items():
-            if k in skip:
+            if k not in allowed:
                 continue
-            if k in cond and not allow_conditional_update:
-                continue
-            if v is None:
+            if null_policy == "ignore" and v is None:
                 continue
             if getattr(obj, k, None) != v:
                 setattr(obj, k, v)
-        return obj
+                changed.add(k)
+        return frozenset(changed)
 
-    async def upsert_serial(
+    async def _find_existing(
+        self, payload: Mapping[str, Any], identify: Union[str, Sequence[str]]
+    ) -> Optional[ModelT]:
+        if isinstance(identify, str):
+            # PK で取得（値が無ければ存在しない扱い）
+            pk_value = payload.get(identify)
+            if pk_value is None:
+                return None
+            return await self.session.get(self.model, pk_value)
+        else:
+            # ユニーク複合キー
+            wheres = []
+            for k in identify:
+                if k not in payload:
+                    return None
+                wheres.append(getattr(self.model, k) == payload[k])
+            res = await self.session.execute(select(self.model).where(*wheres))
+            return res.scalar_one_or_none()
+
+    async def save(
         self,
         data: Mapping[str, Any],
         *,
-        pk_field: str = "id",
-        skip_update_cols: Sequence[str] | None = None,
-        allow_conditional_update: bool = False,
-        conditional_update_cols: Collection[str] | None = None,
-        flush_on_create: bool = False,
-        lock_existing: bool = False,
-    ) -> ModelT:
+        identify: Union[str, Sequence[str]] = "id",
+        if_not_exists: str = "create",   # "create" | "ignore" | "error"
+        if_exists: str = "update_all",   # "update_all" | "update_only" | "ignore"
+        update_cols: Optional[Collection[str]] = None,  # "update_only" 時の更新対象列
+        null_policy: str = "ignore",     # "ignore" | "apply"
+        flush_on_create: bool = False,   # 新規作成時に flush するか
+        lock_existing: bool = False,     # 更新のための行ロックを行うか
+    ) -> SaveResult[ModelT]:
         """
-        直列前提のシンプル UPSERT（主キーで探索）。
-        - flush/commit は呼び出し側に任せる
-        - None 値は既存上書きしない（意図しない値潰しを防止）
-        - conditional_update_cols は allow_conditional_update=True のときのみ更新対象に含める
-        - lock_existing=True の場合、既存行が見つかったときに PK 等価条件で FOR UPDATE を取得する
-        （存在しない場合のギャップロックを避けるため、存在チェックとは分けて発行）
+        読みやすい作成/更新ポリシーを1本化。
+        - data: 作成/更新データの dict
+        - identify: "id" or ["planning_code","item_code"] など
+        - if_not_exists: 既存が無いときの動作
+        - if_exists:     既存があるときの動作
+        - update_cols:   update_only のときに更新対象とする列
+        - null_policy:   None の扱い（ignore=上書きしない / apply=上書きする）
         """
         payload = self._filter_payload(data)
-        pk_value = payload.get(pk_field)
-        obj = await self.session.get(self.model, pk_value) if pk_value is not None else None
+        obj = await self._find_existing(payload, identify)
 
-        # 新規の場合
+        # --- 作成 or 既存なしの扱い ---
         if obj is None:
-            return await self._create_new(payload, flush_on_create=flush_on_create)
+            if if_not_exists == "create":
+                new_obj = await self._create_new(payload, flush_on_create=flush_on_create)
+                return SaveResult(new_obj, created=True, updated_fields=frozenset())
+            elif if_not_exists == "ignore":
+                # 何もせず、仮に未作成の空オブジェクトを返すのは混乱するので error 相当
+                raise LookupError(
+                    "record not found (ignore on create): identify keys not found in DB")
+            else:  # "error"
+                raise LookupError("record not found (error on create)")
 
-        # 既存 → 必要なら行ロック（PK等価条件で）
-        if lock_existing:
-            pk_col = getattr(self.model, pk_field)
-            await self.session.execute(
-                select(pk_col)
-                .where(pk_col == pk_value)
-                .with_for_update()            # MySQL: SELECT ... FOR UPDATE
-            )
-
-        # 既存 → 差分更新
-        return self._apply_diff_update(
-            obj,
-            payload,
-            skip_update_cols=skip_update_cols,
-            allow_conditional_update=allow_conditional_update,
-            conditional_update_cols=conditional_update_cols,
-        )
-
-    async def upsert_by_unique_serial(
-        self,
-        data: Mapping[str, Any],
-        *,
-        unique_keys: Sequence[str],
-        skip_update_cols: Sequence[str] | None = None,
-        allow_conditional_update: bool = False,
-        conditional_update_cols: Collection[str] | None = None,
-        flush_on_create: bool = False,
-        lock_existing: bool = False,
-    ) -> ModelT:
-        """
-        直列前提のシンプル UPSERT（任意のユニークキーで探索）。
-        - unique_keys の各キーは data に含まれている必要がある
-        - flush/commit は呼び出し側に任せる
-        - None 値は上書きしない
-        - lock_existing=True の場合、既存行が見つかったときに PK 等価条件で FOR UPDATE を取得する
-        （存在しない場合のギャップロックを避けるため、存在チェックとは分けて発行）
-        """
-        # ① unique_keys がモデルに実在するカラムかチェック（バグ検知用）
-        invalid_keys = [k for k in unique_keys if k not in self._valid_fields]
-        if invalid_keys:
-            raise ValueError(
-                f"{self.model.__name__} に存在しないカラムが unique_keys に含まれています: {invalid_keys}"
-            )
-
-        payload = self._filter_payload(data)
-
-        # unique_keys の値が揃っているかチェック
-        missing = [k for k in unique_keys if k not in payload]
-        if missing:
-            raise ValueError(f"unique_keys の値が不足しています: {missing}")
-
-        # where を構築
-        wheres: list[Any] = []
-        for k in unique_keys:
-            col = getattr(self.model, k, None)
-            if col is None:
-                raise ValueError(f"{self.model.__name__} にカラム {k} がありません")
-            wheres.append(col == payload[k])
-
-        res = await self.session.execute(select(self.model).where(*wheres))
-        obj = res.scalar_one_or_none()
-
-        # 新規の場合
-        if obj is None:
-            return await self._create_new(payload, flush_on_create=flush_on_create)
-
-        # 既存 → 必要なら行ロック（PK 等価条件で）
+        # --- 既存がある場合 ---
         if lock_existing:
             pk_cols = inspect(self.model).primary_key
             if pk_cols:
-                pk_wheres = [col == getattr(obj, col.key) for col in pk_cols]
-                # PK だけを FOR UPDATE（軽量＆確実）
                 await self.session.execute(
-                    select(*pk_cols).where(*pk_wheres).with_for_update()
-                )
-                # 最新値で判定・更新したいなら必要に応じて再読込：
-                # await self.session.refresh(obj)
-            else:
-                # 念のためのフォールバック（PK情報が取れないモデル）
-                await self.session.execute(
-                    select(self.model).where(*wheres).with_for_update()
+                    select(*pk_cols)
+                    .where(*[col == getattr(obj, col.key) for col in pk_cols])
+                    .with_for_update()
                 )
 
-        # 既存 → 差分更新
-        return self._apply_diff_update(
-            obj,
-            payload,
-            skip_update_cols=skip_update_cols,
-            allow_conditional_update=allow_conditional_update,
-            conditional_update_cols=conditional_update_cols,
-        )
+        if if_exists == "ignore":
+            return SaveResult(obj, created=False, updated_fields=frozenset())
+
+        if if_exists == "update_all":
+            updated = self._apply_diff_update(
+                obj, payload, update_cols=None, null_policy=null_policy)
+            return SaveResult(obj, created=False, updated_fields=updated)
+
+        if if_exists == "update_only":
+            if not update_cols:
+                # update_only の場合、None / [] / set() どれも NG にする
+                msg = "Required to specify update_cols when if_exists='update_only'"
+                raise ValueError(msg)
+            updated = self._apply_diff_update(
+                obj, payload, update_cols=update_cols, null_policy=null_policy)
+            return SaveResult(obj, created=False, updated_fields=updated)
+
+        raise ValueError(f"invalid if_exists: {if_exists}")

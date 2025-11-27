@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from app.core.config import settings
-from app.exceptions import AppException
 from app.db.base import Base
+
 
 logger = logging.getLogger(__name__)
 
@@ -37,10 +37,10 @@ async def get_session() -> AsyncIterator[AsyncSession]:
     async with AsyncSessionLocal() as session:
         try:
             yield session
-        except SQLAlchemyError as e:
+        except SQLAlchemyError:
             await session.rollback()
-            logger.exception(e)
-            raise AppException() from e
+            # ここでは包まない。翻訳はグローバルの例外ハンドラに委譲
+            raise
 
 
 async def create_database_if_not_exist() -> None:

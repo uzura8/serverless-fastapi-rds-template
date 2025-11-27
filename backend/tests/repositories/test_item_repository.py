@@ -15,31 +15,46 @@ payload_common = {
 
 
 @pytest.mark.asyncio
-async def test_upsert_creates_new_item(fake_session_factory):
+async def test_save_creates_new_item(fake_session_factory):
     """
     パターン1: 既存なし → 新規作成。
+    - SaveResult.obj が新規 ItemModel になる
     - add が呼ばれる
     - execute (ロック用) は呼ばれない
-    - flush_on_create=True なので flush([item]) が呼ばれる
+    - flush_on_create=True なので flush が1回呼ばれる
     """
     fake_session = fake_session_factory(execute_return=None, get_return=None)
-
-    payload = {} | payload_common
     repo = ItemRepository(session=fake_session)
 
-    item = await repo.upsert_from_payload(payload, flush_on_create=True)
+    payload = {} | payload_common
+
+    result = await repo.save(
+        payload,
+        identify="code",
+        if_not_exists="create",
+        flush_on_create=True,
+    )
+    item = result.obj
 
     assert isinstance(item, ItemModel)
+    assert item.code == payload["code"]
+    assert item.last_planning_code == payload["last_planning_code"]
+    assert item.last_catalog_code == payload["last_catalog_code"]
+    assert item.price_inc_tax == payload["price_inc_tax"]
+    assert item.price_ex_tax == payload["price_ex_tax"]
+
+    assert result.created is True
+    assert result.updated_fields == frozenset()
+
     fake_session.add.assert_called_once_with(item)
     fake_session.execute.assert_not_awaited()
     fake_session.flush.assert_awaited_once()
-    fake_session.flush.assert_awaited_once_with([item])
 
 
 @pytest.mark.asyncio
-async def test_upsert_updates_existing_item_when_higher_priority(fake_session_factory):
+async def test_save_updates_existing_item_when_higher_priority(fake_session_factory):
     """
-    パターン2: 既存あり & is_renew_planning_item=True（同一企画で高優先カタログへ更新）。
+    パターン2: 既存あり & 高優先カタログへの更新ケース。
     - priority 系 / 価格系は更新される
     - label は computed のため更新されない
     - 既存行なので add は呼ばれない
@@ -56,8 +71,10 @@ async def test_upsert_updates_existing_item_when_higher_priority(fake_session_fa
         price_ex_tax=90,
     )
     fake_session = fake_session_factory(
-        execute_return=None, get_return=existing
+        execute_return=None,
+        get_return=existing,
     )
+    repo = ItemRepository(session=fake_session)
 
     # 同一企画で catalog 3 → 2（高優先）に更新
     data = {
@@ -68,30 +85,41 @@ async def test_upsert_updates_existing_item_when_higher_priority(fake_session_fa
         "price_inc_tax": 150,
         "price_ex_tax": 120,
     }
-    repo = ItemRepository(session=fake_session)
 
-    item = await repo.upsert_from_payload(data)
+    result = await repo.save(
+        data,
+        identify="code",
+        if_exists="update_all",
+        null_policy="ignore",
+        lock_existing=True,
+    )
+    item = result.obj
 
     # priority / 価格は更新される
+    assert item is existing
     assert existing.last_planning_code == "20250110"
     assert existing.last_catalog_code == "002"
     assert existing.price_inc_tax == 150
     assert existing.price_ex_tax == 120
-    # label は更新されない（computed_fields）
+    # label は computed_fields 経由で更新されない想定
     assert existing.label == "Old Label"
+
+    assert result.created is False
+    assert result.updated_fields == frozenset(
+        {"last_catalog_code", "price_inc_tax", "price_ex_tax"}
+    )
 
     fake_session.add.assert_not_called()
     fake_session.execute.assert_awaited()
     fake_session.flush.assert_not_awaited()
-    assert item is existing
 
 
 @pytest.mark.asyncio
-async def test_upsert_renew_does_not_overwrite_sub_cols_with_none(fake_session_factory):
+async def test_save_does_not_overwrite_sub_cols_with_none_on_renew(fake_session_factory):
     """
-    パターン3: is_renew_planning_item=True だが sub_cols が None の場合は sub は上書きしない。
+    パターン3: 高優先カタログへの更新だが sub_cols が None の場合は sub は上書きしない。
     - main_cols は更新
-    - sub_cols は元の値を保持
+    - sub_cols は None では上書きされず元の値を保持
     """
     existing = ItemModel(
         code="00000010",
@@ -106,10 +134,11 @@ async def test_upsert_renew_does_not_overwrite_sub_cols_with_none(fake_session_f
         deliv_temp_type="1",
     )
     fake_session = fake_session_factory(
-        execute_return=None, get_return=existing
+        execute_return=None,
+        get_return=existing,
     )
+    repo = ItemRepository(session=fake_session)
 
-    # 同一企画で 3 → 2 なので is_renew=True 想定だが sub は None
     data = {
         "code": "00000010",
         "last_planning_code": "20250110",
@@ -120,17 +149,24 @@ async def test_upsert_renew_does_not_overwrite_sub_cols_with_none(fake_session_f
         "image_code": None,
         "deliv_temp_type": None,
     }
-    repo = ItemRepository(session=fake_session)
 
-    item = await repo.upsert_from_payload(data)
+    result = await repo.save(
+        data,
+        identify="code",
+        if_exists="update_all",
+        null_policy="ignore",  # None では上書きしない
+        lock_existing=True,
+    )
+    item = result.obj
 
     # main_cols は更新
+    assert item is existing
     assert existing.last_planning_code == "20250110"
     assert existing.last_catalog_code == "002"
     assert existing.price_inc_tax == 200
     assert existing.price_ex_tax == 180
 
-    # sub_cols は None では上書きされず、元の値のまま
+    # sub_cols は None では上書きされない
     assert existing.lead == "Old Lead"
     assert existing.image_code == "OldImage"
     assert existing.deliv_temp_type == "1"
@@ -138,14 +174,12 @@ async def test_upsert_renew_does_not_overwrite_sub_cols_with_none(fake_session_f
     fake_session.add.assert_not_called()
     fake_session.execute.assert_awaited()
     fake_session.flush.assert_not_awaited()
-    assert item is existing
 
 
 @pytest.mark.asyncio
-async def test_upsert_updates_only_sub_cols_when_prev_sub_empty_and_not_renew(fake_session_factory):
+async def test_save_updates_only_sub_cols_when_prev_sub_empty_and_not_renew(fake_session_factory):
     """
-    パターン4: is_renew_planning_item=False だが prev の sub_cols が空の場合、
-    sub_cols のみ埋める想定のパス。
+    パターン4: prev の sub_cols が空の場合、sub_cols のみ埋めるパス。
     - priority 系 / 価格は据え置き
     - sub_cols だけ payload で埋まる
     - 更新パスなので execute は呼ばれる & flush は呼ばれない
@@ -163,26 +197,36 @@ async def test_upsert_updates_only_sub_cols_when_prev_sub_empty_and_not_renew(fa
         deliv_temp_type=None,
     )
     fake_session = fake_session_factory(
-        execute_return=None, get_return=existing
+        execute_return=None,
+        get_return=existing,
     )
+    repo = ItemRepository(session=fake_session)
 
-    # 同一企画で 2 → 3（低優先）なので is_renew=False 想定
-    # ただし prev の sub_cols が空なので sub だけ埋めたいケース
+    # sub だけ埋めたいケース（price は据え置きにしたい）
     data = {
         "code": "00000011",
         "last_planning_code": "20250110",
         "last_catalog_code": "003",
-        "price_inc_tax": 999,  # 本来は据え置きにしたい
+        "price_inc_tax": 999,  # 据え置きにしたい値
         "price_ex_tax": 888,
         "lead": "New Lead",
         "image_code": "NewImage",
         "deliv_temp_type": "2",
     }
-    repo = ItemRepository(session=fake_session)
 
-    item = await repo.upsert_from_payload(data)
+    result = await repo.save(
+        data,
+        identify="code",
+        if_exists="update_only",
+        update_cols={"lead", "image_code", "deliv_temp_type"},  # sub だけ更新
+        null_policy="apply",
+        lock_existing=True,
+    )
+    item = result.obj
 
-    # priority / 価格は据え置き（意図としてはここを保証したい）
+    assert item is existing
+
+    # priority / 価格は据え置き
     assert existing.last_planning_code == "20250110"
     assert existing.last_catalog_code == "002"
     assert existing.price_inc_tax == 110
@@ -196,15 +240,13 @@ async def test_upsert_updates_only_sub_cols_when_prev_sub_empty_and_not_renew(fa
     fake_session.add.assert_not_called()
     fake_session.execute.assert_awaited()
     fake_session.flush.assert_not_awaited()
-    assert item is existing
 
 
 @pytest.mark.asyncio
-async def test_upsert_keeps_priority_and_skips_all_updates_when_lower_priority_same_planning(fake_session_factory):
+async def test_save_keeps_priority_and_skips_all_updates_when_lower_priority_same_planning(fake_session_factory):
     """
     パターン5: 同一企画で低優先カタログが来た & sub_cols もすでに埋まっているケース。
-    - is_renew_planning_item=False
-    - 更新対象がないため upsert_from_payload で早期 return
+    - 保存要求は来ているが、if_exists="ignore" 相当のノーオペとして扱う
     - execute / flush は呼ばれない
     """
     existing = ItemModel(
@@ -220,10 +262,11 @@ async def test_upsert_keeps_priority_and_skips_all_updates_when_lower_priority_s
         deliv_temp_type="1",
     )
     fake_session = fake_session_factory(
-        execute_return=None, get_return=existing
+        execute_return=None,
+        get_return=existing,
     )
+    repo = ItemRepository(session=fake_session)
 
-    # 同一企画で 2 → 3（格下げ）、sub も payload 側は有効な更新がない想定
     data = {
         "code": "00000002",
         "last_planning_code": "20250110",
@@ -236,10 +279,16 @@ async def test_upsert_keeps_priority_and_skips_all_updates_when_lower_priority_s
         "deliv_temp_type": 0,
     }
 
-    repo = ItemRepository(session=fake_session)
-    item = await repo.upsert_from_payload(data)
+    # ここでは「この更新は無視する」という仕様を if_exists="ignore" で表現
+    result = await repo.save(
+        data,
+        identify="code",
+        if_exists="ignore",
+    )
+    item = result.obj
 
     # 何も変わらない（完全ノーオペ）
+    assert item is existing
     assert existing.last_planning_code == "20250110"
     assert existing.last_catalog_code == "002"
     assert existing.label == "Old Label"
@@ -249,18 +298,20 @@ async def test_upsert_keeps_priority_and_skips_all_updates_when_lower_priority_s
     assert existing.image_code == "OldImage"
     assert existing.deliv_temp_type == "1"
 
+    assert result.created is False
+    assert result.updated_fields == frozenset()
+
     fake_session.add.assert_not_called()
     fake_session.execute.assert_not_awaited()
     fake_session.flush.assert_not_awaited()
-    assert item is existing
 
 
 @pytest.mark.asyncio
-async def test_upsert_skips_all_updates_when_past_planning_and_lower_priority(fake_session_factory):
+async def test_save_skips_all_updates_when_past_planning_and_lower_priority(fake_session_factory):
     """
     パターン6: 過去企画 & 低優先カタログが来たケース。
-    - is_renew_planning_item=False
-    - sub_cols も特に更新対象がない → 完全ノーオペ
+    - この更新も無視したいケースとして if_exists="ignore" を利用
+    - 既存レコードは一切変更されない
     """
     existing = ItemModel(
         code="00000003",
@@ -275,10 +326,11 @@ async def test_upsert_skips_all_updates_when_past_planning_and_lower_priority(fa
         deliv_temp_type="1",
     )
     fake_session = fake_session_factory(
-        execute_return=None, get_return=existing
+        execute_return=None,
+        get_return=existing,
     )
+    repo = ItemRepository(session=fake_session)
 
-    # 過去企画 & 低優先（2025-01-01 / 003）
     payload = {
         "code": "00000003",
         "last_planning_code": "20250101",
@@ -287,11 +339,16 @@ async def test_upsert_skips_all_updates_when_past_planning_and_lower_priority(fa
         "price_inc_tax": 120,
         "price_ex_tax": 110,
     }
-    repo = ItemRepository(session=fake_session)
 
-    item = await repo.upsert_from_payload(payload)
+    result = await repo.save(
+        payload,
+        identify="code",
+        if_exists="ignore",
+    )
+    item = result.obj
 
     # 何も反映しない
+    assert item is existing
     assert existing.last_planning_code == "20250110"
     assert existing.last_catalog_code == "002"
     assert existing.label == "Label"
@@ -301,7 +358,9 @@ async def test_upsert_skips_all_updates_when_past_planning_and_lower_priority(fa
     assert existing.image_code == "Img"
     assert existing.deliv_temp_type == "1"
 
+    assert result.created is False
+    assert result.updated_fields == frozenset()
+
     fake_session.add.assert_not_called()
     fake_session.execute.assert_not_awaited()
     fake_session.flush.assert_not_awaited()
-    assert item is existing

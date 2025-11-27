@@ -1,16 +1,13 @@
-from typing import Any, List, Optional, Sequence
+from typing import Any, List, Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
-
 from app.models import (
     PlanningCatalogPageItemModel as PCPI,
     PlanningCatalogPageModel as PCP,
     PlanningCatalogItemModel as PCI,
     PlanningCatalogItemDetailModel as PCID,
     PlanningCatalogModel as PC,
-    # CatalogContentPlanningCatalogPageModel as CCPCP,
-    # CatalogContentModel as CC,
 )
 from app.schemas.catalog_page_item import CatalogPageItemSchema
 from .base import BaseRepository
@@ -30,7 +27,6 @@ class PlanningCatalogPageItemRepository(
         self,
         data: dict[str, Any],
         *,
-        skip_update_cols: Sequence[str] | None = None,
         flush_on_create: bool = False
     ) -> PCPI:
         # Ensure all unique keys are present
@@ -42,12 +38,15 @@ class PlanningCatalogPageItemRepository(
             raise ValueError(
                 f"required unique key(s) missing: {', '.join(missing)}")
 
-        return await self.upsert_by_unique_serial(
-            data,
-            unique_keys=self._UNIQUE,
-            skip_update_cols=skip_update_cols,
-            flush_on_create=flush_on_create
+        payload = self._filter_payload(data)
+        res = await self.save(
+            payload,
+            identify=self._UNIQUE,  # 複合ユニークで探索
+            if_exists="update_all",
+            null_policy="ignore",   # None は上書きしない
+            flush_on_create=flush_on_create,
         )
+        return res.obj
 
     def build_list_query(
         self,

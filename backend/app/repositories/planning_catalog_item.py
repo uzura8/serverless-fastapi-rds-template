@@ -1,5 +1,4 @@
-from typing import Any, Sequence
-# from sqlalchemy import select, and_
+from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import PlanningCatalogItemModel
 from .base import BaseRepository
@@ -17,21 +16,19 @@ class PlanningCatalogItemRepository(BaseRepository[
         self,
         data: dict[str, Any],
         *,
-        skip_update_cols: Sequence[str] | None = None,
         flush_on_create: bool = False
     ) -> PlanningCatalogItemModel:
-        # Ensure all unique keys are present
-        uniq = getattr(self, "_UNIQUE")
-        if not uniq:
-            raise ValueError("Unique keys are not defined.")
-        missing = [k for k in uniq if data.get(k) is None]
+        missing = [k for k in self._UNIQUE if data.get(k) is None]
         if missing:
             raise ValueError(
                 f"required unique key(s) missing: {', '.join(missing)}")
 
-        return await self.upsert_by_unique_serial(
-            data,
-            unique_keys=self._UNIQUE,
-            skip_update_cols=skip_update_cols,
-            flush_on_create=flush_on_create
+        payload = self._filter_payload(data)
+        res = await self.save(
+            payload,
+            identify=self._UNIQUE,   # 複合ユニークで探索
+            if_exists="update_all",
+            null_policy="ignore",   # None は上書きしない
+            flush_on_create=flush_on_create,
         )
+        return res.obj
