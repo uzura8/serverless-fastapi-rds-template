@@ -30,10 +30,9 @@ export default defineComponent({
       const item = catalogs.find((c) => c.value === catalogCode.value)
       return item ? item : null
     })
-
-    const catalogLabel = computed((): string => {
-      return catalog.value ? catalog.value.label : ''
-    })
+    // const catalogLabel = computed((): string => {
+    //   return catalog.value ? catalog.value.label : ''
+    // })
 
     const catalogPrefix = computed((): string => {
       return catalog.value ? catalog.value.meta.prefix : ''
@@ -75,7 +74,7 @@ export default defineComponent({
     })
 
     return {
-      catalogLabel,
+      // catalogLabel,
       catalogUrl,
       planningCode,
       planningCodeLabel,
@@ -103,7 +102,7 @@ export default defineComponent({
     <td class="px-6 py-4">{{ catalogItem.label }}</td>
     <td class="px-6 py-4">{{ planningCodeLabel }}</td>
     <td class="px-6 py-4 text-xs">
-      <p>{{ catalogLabel }}</p>
+      <p>{{ catalogItem.catalogLabel }}</p>
     </td>
     <td class="px-6 py-4 text-xs">
       <p>{{ catalogItem.pageNumber }}</p>

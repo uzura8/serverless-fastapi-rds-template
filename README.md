@@ -398,6 +398,14 @@ poetry run uvicorn app.main:app --reload
 Request [http://127.0.0.1:8000](http://127.0.0.1:8000)
 API document is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
+#### Generate Typescript Types
+
+```bash
+cd (project_root/)frontend
+npm run gen:api-types
+```
+
+
 #### Execute Script
 
 ```bash

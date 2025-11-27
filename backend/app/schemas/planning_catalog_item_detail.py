@@ -11,12 +11,6 @@ from app.models.enums import (
 
 
 class PlanningCatalogItemDetailBaseSchema(BaseSchema):
-    price_ex_tax: int | None = Field(
-        default=None,
-        description="本体価格",
-        ge=0,
-        json_schema_extra={'example': 1000}
-    )
     notice_text: str | None = Field(
         default=None,
         description="注意表示",

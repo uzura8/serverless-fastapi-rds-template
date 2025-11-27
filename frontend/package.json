@@ -11,7 +11,8 @@
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
     "lint": "eslint . --fix",
-    "format": "prettier --write src/"
+    "format": "prettier --write src/",
+    "gen:api-types": "openapi-typescript http://localhost:8000/openapi.json -o src/types/api/types.d.ts"
   },
   "engines": {
     "node": "22.x"

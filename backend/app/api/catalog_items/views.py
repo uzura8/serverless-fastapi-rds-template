@@ -16,7 +16,7 @@ from .providers import get_list_pcpi_use_case
 router = APIRouter(prefix='/catalog-items', route_class=LoggingRoute)
 
 
-@router.get('', response_model=CustomPage[CatalogPageItemSchema])
+@router.get('', response_model=CustomPage[CatalogPageItemSchema], summary="カタログ商品一覧取得")
 async def get_planning_catalog_page_items(
     use_case: Annotated[
         ListPlanningCatalogPageItems, Depends(get_list_pcpi_use_case)

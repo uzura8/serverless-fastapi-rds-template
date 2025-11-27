@@ -14,6 +14,11 @@ class CatalogPageItemSchema(
     PlanningCatalogPageBaseSchema,
     PlanningCatalogBaseSchema,
 ):
+    catalog_label: str = Field(
+        description="カタログ名",
+        length=128,
+        json_schema_extra={'example': 'コトコト'}
+    )
     planning_catalog_page_id: int = Field(
         description="企画カタログページID",
         ge=1,

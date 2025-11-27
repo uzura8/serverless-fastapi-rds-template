@@ -18,7 +18,13 @@ class ItemBaseSchema(BaseSchema):
         default=None,
         description="組合員供給価格",
         ge=0,
-        json_schema_extra={'example': 2000}
+        json_schema_extra={'example': 1100}
+    )
+    price_ex_tax: int | None = Field(
+        default=None,
+        description="本体価格",
+        ge=0,
+        json_schema_extra={'example': 1000}
     )
     lead: str | None = Field(
         default=None,

@@ -8,6 +8,7 @@ from app.models import (
     PlanningCatalogItemModel as PCI,
     PlanningCatalogItemDetailModel as PCID,
     PlanningCatalogModel as PC,
+    CatalogModel as C,
 )
 from app.schemas.catalog_page_item import CatalogPageItemSchema
 from .base import BaseRepository
@@ -64,6 +65,7 @@ class PlanningCatalogPageItemRepository(
         pci = aliased(PCI)
         pc = aliased(PC)
         pcid = aliased(PCID)
+        c = aliased(C)
 
         stmt = (
             select(
@@ -71,6 +73,7 @@ class PlanningCatalogPageItemRepository(
                 pci.planning_catalog_id.label("planning_catalog_id"),
                 pc.planning_code.label("planning_code"),
                 pc.catalog_code.label("catalog_code"),
+                c.label.label("catalog_label"),
                 pcp.page_number.label("page_number"),
                 pci.id.label("planning_catalog_item_id"),
                 pci.catalog_item_code.label("catalog_item_code"),
@@ -97,6 +100,7 @@ class PlanningCatalogPageItemRepository(
             .join(pci, PCPI.planning_catalog_item_id == pci.id, isouter=True)
             .join(pcid, pci.id == pcid.planning_catalog_item_id, isouter=True)
             .join(pc, pcp.planning_catalog_id == pc.id, isouter=True)
+            .join(c, pc.catalog_code == c.code, isouter=True)
         )
 
         if planning_code:

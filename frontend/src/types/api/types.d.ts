@@ -29,7 +29,7 @@ export interface paths {
             cookie?: never;
         };
         /** カタログ一覧取得 */
-        get: operations["get_plannings_api_v1_catalogs_get"];
+        get: operations["get_catalogs_api_v1_catalogs_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -45,7 +45,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Planning Catalog Page Items */
+        /** カタログ商品一覧取得 */
         get: operations["get_planning_catalog_page_items_api_v1_catalog_items_get"];
         put?: never;
         post?: never;
@@ -98,23 +98,23 @@ export interface components {
              */
             labelForPrinting: string;
             /**
+             * Priceinctax
+             * @description 組合員供給価格
+             * @example 1100
+             */
+            priceIncTax?: number | null;
+            /**
+             * Priceextax
+             * @description 本体価格
+             * @example 1000
+             */
+            priceExTax?: number | null;
+            /**
              * Lead
              * @description 商品案内文
              * @example 北海道根釧地区の生乳を７２℃１５秒間で殺菌。乳脂肪分３．６％以上。製造翌々日お届け。
              */
             lead?: string | null;
-            /**
-             * Noticetext
-             * @description 注意表示
-             * @example 開封後はお早めにお召し上がりください。
-             */
-            noticeText?: string | null;
-            /**
-             * Spectext
-             * @description 商品スペック
-             * @example 【セット内容】豚ひき肉80g、野菜148g［玉ねぎ、ミニトマト、人参］
-             */
-            specText?: string | null;
             /**
              * Imagecode
              * @description 画像名
@@ -128,24 +128,6 @@ export interface components {
              */
             delivTempType: components["schemas"]["DelivTempType"];
             /**
-             * Tasteabledays
-             * @description 賞味期間
-             * @example 30
-             */
-            tasteableDays?: number | null;
-            /**
-             * Consumabledays
-             * @description 消費期限
-             * @example 7
-             */
-            consumableDays?: number | null;
-            /**
-             * Consumableafterdeliv
-             * @description お届け後消費期間
-             * @example 3
-             */
-            consumableAfterDeliv?: number | null;
-            /**
              * Planningcatalogitemid
              * @description 企画カタログ商品ID
              * @example 1
@@ -154,27 +136,15 @@ export interface components {
             /**
              * Catalogitemcode
              * @description 注文番号
-             * @example 12345678
+             * @example 123456
              */
             catalogItemCode: string;
             /**
              * Itemcode
              * @description 商品コード
-             * @example 123456
+             * @example 12345678
              */
             itemCode: string;
-            /**
-             * Priceinctax
-             * @description 組合員供給価格
-             * @example 2000
-             */
-            priceIncTax?: number | null;
-            /**
-             * Priceextax
-             * @description 本体価格
-             * @example 1852
-             */
-            priceExTax?: number | null;
             /**
              * Slotsize
              * @description 使用コマ数（形式：'<幅>@<高さ>'、整数または小数）
@@ -204,6 +174,12 @@ export interface components {
              * @example 2
              */
             posY?: number | null;
+            /**
+             * Cataloglabel
+             * @description カタログ名
+             * @example コトコト
+             */
+            catalogLabel: string;
             /**
              * Planningcatalogpageid
              * @description 企画カタログページID
@@ -320,7 +296,7 @@ export interface operations {
             };
         };
     };
-    get_plannings_api_v1_catalogs_get: {
+    get_catalogs_api_v1_catalogs_get: {
         parameters: {
             query?: {
                 /** @description ソート順 (asc or desc) */
