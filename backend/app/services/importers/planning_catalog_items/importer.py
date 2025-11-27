@@ -186,14 +186,15 @@ class PlanningCatalogItemsImporter:
         }, flush_on_create=True)
 
         # Create catalog_content record
-        cat_cont_id = await self._get_catalog_content_id(pc_id, rec.catalog_content_name)
+        if rec.catalog_content_name:
+            cat_cont_id = await self._get_catalog_content_id(pc_id, rec.catalog_content_name)
 
-        # Create CatalogContentPlanningCatalogPage record
-        await self.cat_cont_pcp_repo.get_or_create(
-            catalog_content_id=cat_cont_id,
-            planning_catalog_page_id=plan_cat_page.id,
-            flush_on_create=True
-        )
+            # Create CatalogContentPlanningCatalogPage record
+            await self.cat_cont_pcp_repo.get_or_create(
+                catalog_content_id=cat_cont_id,
+                planning_catalog_page_id=plan_cat_page.id,
+                flush_on_create=True
+            )
 
     async def _get_or_create_pcatalog(self, pcode: str, ccode: str) -> int:
         key = (pcode, ccode)
