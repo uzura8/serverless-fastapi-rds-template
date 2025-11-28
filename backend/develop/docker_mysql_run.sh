@@ -1,7 +1,7 @@
 #!/bin/sh
 
-docker run --name mysql84 \
+docker run --name mysql80 \
   -e MYSQL_ROOT_PASSWORD=password \
   -e MYSQL_ROOT_HOST='%' \
   -p 3306:3306 \
-  -d mysql:8.4
+  -d mysql:8.0
