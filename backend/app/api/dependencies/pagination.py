@@ -11,6 +11,7 @@ from fastapi_pagination.customization import (
 COUNT_QUERY = Query(
     20,
     ge=1,
+    le=100,
     alias="count",
     description="1ページあたりの件数",
 )

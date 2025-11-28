@@ -1,4 +1,4 @@
-from typing import Any, List, Optional
+from typing import Any, Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -10,7 +10,6 @@ from app.models import (
     PlanningCatalogModel as PC,
     CatalogModel as C,
 )
-from app.schemas.catalog_page_item import CatalogPageItemSchema
 from .base import BaseRepository
 from app.schemas.catalog_page_item import SortKey
 from app.schemas.common.pagination import Order
@@ -124,34 +123,3 @@ class PlanningCatalogPageItemRepository(
             col = column_map[sort]
             stmt = stmt.order_by(col.desc() if order == "desc" else col.asc())
         return stmt
-
-    async def list_items(
-        self,
-        offset: int = 0,
-        limit: int = 20,
-        *,
-        slot_area_min: Optional[float] = None,
-        slot_area_max: Optional[float] = None,
-        planning_code: Optional[str] = None,
-        catalog_code: Optional[str] = None,
-        item_code: Optional[str] = None,
-        sort: Optional[SortKey] = None,
-        order: Order = "asc",
-    ) -> List[CatalogPageItemSchema]:
-        stmt = self.build_list_query(
-            slot_area_min=slot_area_min,
-            slot_area_max=slot_area_max,
-            planning_code=planning_code,
-            catalog_code=catalog_code,
-            item_code=item_code,
-            sort=sort,
-            order=order,
-        ).offset(offset).limit(limit)
-
-        result = await self.session.execute(stmt)
-        rows = result.all()
-
-        return [
-            {**r._asdict()}
-            for r in rows
-        ]

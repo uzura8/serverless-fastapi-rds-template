@@ -1,6 +1,9 @@
+from typing import Literal
 from pydantic import Field
 from .base import BaseSchema
 from app.models.enums import DelivTempType
+
+SortKey = Literal["code"]
 
 
 class ItemBaseSchema(BaseSchema):
@@ -54,23 +57,23 @@ class ItemSchema(ItemBaseSchema):
         length=6,
         json_schema_extra={'example': '123456'}
     )
-    last_planning_code: int | None = Field(
+    last_planning_code: str | None = Field(
         default=None,
         description="参照する商品の企画回",
-        ge=0,
-        json_schema_extra={'example': 1234}
+        length=8,
+        json_schema_extra={'example': '20250450'}
     )
-    last_catalog_code: int | None = Field(
+    last_catalog_code: str | None = Field(
         default=None,
         description="参照する商品のカタログコード",
-        ge=0,
-        json_schema_extra={'example': 2}
+        length=3,
+        json_schema_extra={'example': '002'}
     )
-    last_catalog_item_code: int | None = Field(
+    last_catalog_item_code: str | None = Field(
         default=None,
         description="参照する商品の注文番号",
-        ge=0,
-        json_schema_extra={'example': 2}
+        length=6,
+        json_schema_extra={'example': '000101'}
     )
 
 
