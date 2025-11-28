@@ -7,7 +7,7 @@ from app.models.mixins.timestamps import TimestampMixin
 from app.db.types import CHAR_BIN
 
 if TYPE_CHECKING:
-    from . import PlanningModel, CatalogModel
+    from . import PlanningModel, CatalogModel, ItemTagModel
 
 
 class ItemModel(TimestampMixin, ItemInfoMixin, Base):
@@ -54,4 +54,10 @@ class ItemModel(TimestampMixin, ItemInfoMixin, Base):
         foreign_keys="[ItemModel.last_catalog_code]",
         uselist=False,
         viewonly=True,
+    )
+
+    item_tags: Mapped[list["ItemTagModel"]] = relationship(
+        "ItemTagModel",
+        back_populates="item",
+        cascade="all, delete-orphan",
     )
