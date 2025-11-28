@@ -15,7 +15,9 @@ from sqlalchemy.dialects.mysql import (
     SMALLINT as MYSQL_SMALLINT,
     DECIMAL as MYSQL_DECIMAL,
     DATETIME as MYSQL_DATETIME,
+    TIMESTAMP as MYSQL_TIMESTAMP,
 )
+
 from sqlalchemy.sql import expression
 from sqlalchemy.ext.compiler import compiles
 
@@ -78,6 +80,11 @@ def DECIMAL(precision: int, scale: int) -> TypeEngine:
 def DT6() -> TypeEngine:
     """MySQLでは DATETIME(6)、その他は DateTime にフォールバック。"""
     return SA_DateTime().with_variant(MYSQL_DATETIME(fsp=6), "mysql")
+
+
+def TS6() -> TypeEngine:
+    """MySQLでは TIMESTAMP(6)、その他は DateTime にフォールバック。"""
+    return SA_DateTime().with_variant(MYSQL_TIMESTAMP(fsp=6), "mysql")
 
 
 class now6(expression.FunctionElement):
