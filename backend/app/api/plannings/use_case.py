@@ -12,5 +12,5 @@ class ListPlannings:
         self.session = session
         self.repo = repo
 
-    async def execute(self, order: str) -> list[PlanningSchema]:
-        return await self.repo.get_all(order_by=[("code", order)])
+    async def execute(self, order: str, count: int) -> list[PlanningSchema]:
+        return await self.repo.get_all(order_by=[("code", order)], limit=count)

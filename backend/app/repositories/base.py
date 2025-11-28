@@ -128,6 +128,7 @@ class BaseRepository(Generic[ModelT]):
         *,
         load_relations: list[str] = None,
         order_by: list[tuple[str, Literal["asc", "desc"]]] | None = None,
+        limit: Optional[int] = None,
     ) -> list[ModelT]:
         """Get all records."""
         query = select(self.model)
@@ -145,6 +146,9 @@ class BaseRepository(Generic[ModelT]):
             for relation in load_relations:
                 query = query.options(selectinload(
                     getattr(self.model, relation)))
+
+        if limit is not None:
+            query = query.limit(limit)
 
         result = await self.session.execute(query)
         return result.scalars().all()

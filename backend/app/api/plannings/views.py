@@ -19,6 +19,12 @@ async def get_plannings(
         'desc',
         description='ソート順 (asc or desc)'
     ),
+    count: int = Query(
+        50,
+        ge=1,
+        le=100,
+        description='1ページあたりの件数',
+    ),
 ) -> list[PlanningSchema]:
-    items = await use_case.execute(order=order)
+    items = await use_case.execute(order=order, count=count)
     return [PlanningSchema.model_validate(t) for t in items]
