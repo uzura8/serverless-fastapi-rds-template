@@ -415,9 +415,27 @@ npx sls invoke local --function funcName --data param
 
 ### DB Migration
 
+#### Initialize Alembic
+
+Execute below command **only one time** to initialize alembic
+
 ```bash
 cd (project_root/)backend
-# Under construction
+poetry run alembic init migrations
+```
+
+##### Create Migration Script
+
+```bash
+cd (project_root/)backend
+poetry run alembic revision --autogenerate -m "your-migration-message"
+```
+
+##### Apply Migration
+
+```bash
+cd (project_root/)backend
+poetry run alembic upgrade head
 ```
 
 ### Test
