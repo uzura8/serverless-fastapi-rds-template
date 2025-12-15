@@ -2,7 +2,7 @@ from typing import Literal, Optional
 from pydantic import Field, model_validator
 from .base import BaseSchema
 
-SortKey = Literal["name", "id", "planning_code_from"]
+SortKey = Literal["name", "id", "planningCodeFrom"]
 
 PLANNING_CODE_PATTERN = r"^20\d{2}(0[1-9]|1[0-2])[1-5]0$"  # 例: 20250940
 

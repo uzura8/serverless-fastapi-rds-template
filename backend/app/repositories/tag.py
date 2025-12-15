@@ -62,7 +62,7 @@ class TagRepository(BaseRepository[TagModel]):
         elif sort == "id":
             q = q.order_by(t.id.desc() if is_desc else t.id.asc())
 
-        elif sort == "planning_code_from":
+        elif sort == "planningCodeFrom":
             code_col = t.planning_code_from
 
             # order=asc : NOT NULL(=False) → NULL(=True) の順（指定あり優先）
