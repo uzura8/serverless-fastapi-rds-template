@@ -30,6 +30,11 @@ class ConstraintViolation(AppError):
     message = "Constraint violation"
 
 
+class UnprocessableEntity(AppError):
+    status_code = 422
+    message = "Unprocessable Entity"
+
+
 class DatabaseError(AppError):
     status_code = 500
     message = "Database error"

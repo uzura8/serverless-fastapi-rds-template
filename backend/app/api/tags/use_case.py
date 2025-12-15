@@ -21,11 +21,15 @@ class ListTags:
         sort: SortKey | None = None,
         order: Order = "asc",
         name: str | None = None,
+        planning_month_from: str | None = None,
+        planning_month_to: str | None = None,
     ):
         return self.repo.build_list_query(
             sort=sort,
             order=order,
             name=name,
+            planning_month_from=planning_month_from,
+            planning_month_to=planning_month_to,
         )
 
 

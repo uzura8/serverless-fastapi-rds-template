@@ -1,6 +1,7 @@
 from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, Query, Path, status
 from fastapi_pagination.ext.sqlalchemy import paginate
+from app.core.errors import UnprocessableEntity
 from app.routes import LoggingRoute
 from app.api.dependencies.pagination import CustomParams, CustomPageT
 from app.schemas.tag import TagSchema, SortKey
@@ -25,6 +26,8 @@ from .providers import (
 
 router = APIRouter(prefix='/tags', route_class=LoggingRoute)
 
+PLANNING_MONTH_PATTERN = r"^20\d{2}(0[1-9]|1[0-2])$"  # YYYYmm
+
 
 @router.get('', response_model=GetTagsResponse, summary="タグ一覧取得")
 async def get_tags(
@@ -46,12 +49,41 @@ async def get_tags(
         description="タグ名の部分一致",
         max_length=50,
     ),
+    planning_month_from: str | None = Query(
+        None,
+        alias="planningMonthFrom",
+        min_length=6,
+        max_length=6,
+        pattern=PLANNING_MONTH_PATTERN,
+        description="企画月From（YYYYmm）",
+        examples=["202509"],
+    ),
+    planning_month_to: str | None = Query(
+        None,
+        alias="planningMonthTo",
+        min_length=6,
+        max_length=6,
+        pattern=PLANNING_MONTH_PATTERN,
+        description="企画月To（YYYYmm）",
+        examples=["202511"],
+    ),
 ) -> CustomPageT[TagSchema]:
+    if planning_month_from and planning_month_to and planning_month_from > planning_month_to:
+        raise UnprocessableEntity(
+            "planningMonthFrom must be <= planningMonthTo",
+            details={
+                "planningMonthFrom": planning_month_from,
+                "planningMonthTo": planning_month_to,
+            },
+        )
+
     query = use_case.execute(
         # planning_code=planning_code,
         sort=sort,
         order=order,
         name=name,
+        planning_month_from=planning_month_from,
+        planning_month_to=planning_month_to,
     )
     return await paginate(use_case.session, query, params)
 
