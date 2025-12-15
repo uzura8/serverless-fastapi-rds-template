@@ -37,7 +37,7 @@ nbproject/
 *.ntvs*
 *.njsproj
 *.sw?
-tags
+#tags
 
 node_modules
 

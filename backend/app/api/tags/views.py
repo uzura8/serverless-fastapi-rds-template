@@ -1,0 +1,103 @@
+from typing import Annotated
+from fastapi import APIRouter, Depends, Query, Path, status
+from fastapi_pagination.ext.sqlalchemy import paginate
+from app.routes import LoggingRoute
+from app.api.dependencies.pagination import CustomParams, CustomPageT
+from app.schemas.tag import TagSchema, SortKey
+from app.schemas.common.pagination import Order
+from .schemas import (
+    GetTagsResponse,
+    GetTagResponse,
+    PostTagRequest,
+    PostTagResponse,
+    PutTagRequest,
+    PutTagResponse
+)
+from .use_case import ListTags, GetTag, CreateTag, UpdateTag, DeleteTag
+from .providers import (
+    get_list_tags_use_case,
+    get_get_tag_use_case,
+    get_create_tag_use_case,
+    get_update_tag_use_case,
+    get_delete_tag_use_case,
+)
+
+
+router = APIRouter(prefix='/tags', route_class=LoggingRoute)
+
+
+@router.get('', response_model=GetTagsResponse, summary="タグ一覧取得")
+async def get_tags(
+    use_case: Annotated[
+        ListTags, Depends(get_list_tags_use_case)
+    ],
+    params: CustomParams = Depends(CustomParams),
+    sort: SortKey = Query(
+        "name", alias="sort",
+        description="ソート対象カラム"
+    ),
+    order: Order = Query(
+        "asc", alias="order",
+        description="ソート順"
+    ),
+) -> CustomPageT[TagSchema]:
+    query = use_case.execute(
+        # planning_code=planning_code,
+        sort=sort,
+        order=order,
+    )
+    return await paginate(use_case.session, query, params)
+
+
+@router.get(
+    '/{tag_id}',
+    response_model=GetTagResponse,
+    summary="タグ詳細取得",
+)
+async def get_tag(
+    use_case: Annotated[GetTag, Depends(get_get_tag_use_case)],
+    tag_id: int = Path(..., description="タグID"),
+) -> GetTagResponse:
+    tag = await use_case.execute(tag_id=tag_id)
+    return tag
+
+
+@router.post(
+    '',
+    response_model=PostTagResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="タグ作成",
+)
+async def create_tag(
+    use_case: Annotated[CreateTag, Depends(get_create_tag_use_case)],
+    data: PostTagRequest,
+) -> PostTagResponse:
+    tag = await use_case.execute(data)
+    # return tag
+    return PostTagResponse.model_validate(tag)
+
+
+@router.put('/{tag_id}', response_model=PutTagResponse)
+async def update_tag(
+    tag_id: int,
+    data: PutTagRequest,
+    use_case: Annotated[
+        UpdateTag, Depends(get_update_tag_use_case)
+    ],
+) -> PutTagResponse:
+    tag = await use_case.execute(tag_id, data)
+    return PutTagResponse.model_validate(tag)
+
+
+@router.delete(
+    '/{tag_id}',
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="タグ削除",
+)
+async def delete_tag(
+    use_case: Annotated[DeleteTag, Depends(get_delete_tag_use_case)],
+    tag_id: int = Path(..., description="タグID"),
+) -> None:
+    await use_case.execute(tag_id=tag_id)
+    # 204 No Content なので何も返さない
+    return None

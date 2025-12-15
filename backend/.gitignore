@@ -17,6 +17,7 @@ coverage
 .yarn
 .vercel
 .now
+/tags
 
 # Python
 .venv
