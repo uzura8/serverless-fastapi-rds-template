@@ -21,8 +21,7 @@ class NotFound(AppError):
 
 
 class AlreadyExists(AppError):
-    # 既存運用を尊重して 400（必要なら 409 に変えてOK）
-    status_code = 400
+    status_code = 409
     message = "Resource already exists"
 
 
