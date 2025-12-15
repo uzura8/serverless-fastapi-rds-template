@@ -2,7 +2,7 @@ from typing import Literal
 from pydantic import Field
 from .base import BaseSchema
 
-SortKey = Literal["name"]
+SortKey = Literal["name", "id"]
 
 
 class TagBaseSchema(BaseSchema):

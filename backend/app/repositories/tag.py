@@ -17,23 +17,28 @@ class TagRepository(BaseRepository[TagModel]):
     def build_list_query(
         self,
         *,
-        sort: SortKey = "name",
+        sort: SortKey | None = None,
         order: Order = "asc",
     ):
         t = aliased(TagModel)
 
-        stmt = (
-            select(
-                t.id.label("id"),
-                t.name.label("name"),
-            )
-            .select_from(t)
-        )
+        q = select(t)
 
-        column_map: dict[SortKey, Any] = {
+        sort = sort or "name"
+
+        sort_map = {
             "name": t.name,
+            "id": t.id,
         }
-        if sort in column_map:
-            col = column_map[sort]
-            stmt = stmt.order_by(col.desc() if order == "desc" else col.asc())
-        return stmt
+        col = sort_map[sort]
+
+        is_desc = (order == "desc")
+
+        # 同名タグがある場合でも順序がブレないように, id をセカンドソートに指定する
+        if sort == "name":
+            q = q.order_by(col.desc() if is_desc else col.asc(),
+                           t.id.desc() if is_desc else t.id.asc())
+        else:  # sort == "id"
+            q = q.order_by(col.desc() if is_desc else col.asc())
+
+        return q
