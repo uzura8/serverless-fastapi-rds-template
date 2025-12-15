@@ -1,4 +1,3 @@
-from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -21,24 +20,33 @@ class TagRepository(BaseRepository[TagModel]):
         order: Order = "asc",
     ):
         t = aliased(TagModel)
-
         q = select(t)
 
         sort = sort or "name"
-
-        sort_map = {
-            "name": t.name,
-            "id": t.id,
-        }
-        col = sort_map[sort]
-
         is_desc = (order == "desc")
 
-        # 同名タグがある場合でも順序がブレないように, id をセカンドソートに指定する
         if sort == "name":
-            q = q.order_by(col.desc() if is_desc else col.asc(),
-                           t.id.desc() if is_desc else t.id.asc())
-        else:  # sort == "id"
-            q = q.order_by(col.desc() if is_desc else col.asc())
+            name_col = t.name
+            q = q.order_by(
+                name_col.desc() if is_desc else name_col.asc(),
+                t.id.desc() if is_desc else t.id.asc(),
+            )
+
+        elif sort == "id":
+            q = q.order_by(t.id.desc() if is_desc else t.id.asc())
+
+        elif sort == "planning_code_from":
+            code_col = t.planning_code_from
+
+            # order=asc : NOT NULL(=False) → NULL(=True) の順（指定あり優先）
+            # order=desc: asc の並びを丸ごと逆順にしたいので、先頭キーも反転させる
+            nulls_key = code_col.is_(None).desc(
+            ) if is_desc else code_col.is_(None).asc()
+
+            q = q.order_by(
+                nulls_key,
+                code_col.desc() if is_desc else code_col.asc(),
+                t.id.desc() if is_desc else t.id.asc(),  # セカンド(タイブレーク)
+            )
 
         return q
