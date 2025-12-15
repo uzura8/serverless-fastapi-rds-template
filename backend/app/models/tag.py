@@ -29,7 +29,7 @@ class TagModel(TimestampMixin, Base):
     )
 
     name: Mapped[str] = mapped_column(
-        String(128),
+        String(50),
         nullable=False,
         comment="タグ名",
     )
