@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, Query, Path, status
 from fastapi_pagination.ext.sqlalchemy import paginate
 from app.routes import LoggingRoute
@@ -40,11 +40,18 @@ async def get_tags(
         "asc", alias="order",
         description="ソート順"
     ),
+    name: Optional[str] = Query(
+        None,
+        alias="name",
+        description="タグ名の部分一致",
+        max_length=50,
+    ),
 ) -> CustomPageT[TagSchema]:
     query = use_case.execute(
         # planning_code=planning_code,
         sort=sort,
         order=order,
+        name=name,
     )
     return await paginate(use_case.session, query, params)
 

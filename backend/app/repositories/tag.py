@@ -18,9 +18,14 @@ class TagRepository(BaseRepository[TagModel]):
         *,
         sort: SortKey | None = None,
         order: Order = "asc",
+        name: str | None = None,
     ):
         t = aliased(TagModel)
         q = select(t)
+
+        # name 部分一致（あいまい検索）
+        if name:
+            q = q.where(t.name.contains(name, autoescape=True))
 
         sort = sort or "name"
         is_desc = (order == "desc")

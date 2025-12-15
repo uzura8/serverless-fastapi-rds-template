@@ -18,12 +18,14 @@ class ListTags:
     def execute(
         self,
         *,
-        sort: Optional[SortKey] = None,
+        sort: SortKey | None = None,
         order: Order = "asc",
+        name: str | None = None,
     ):
         return self.repo.build_list_query(
             sort=sort,
             order=order,
+            name=name,
         )
 
 
