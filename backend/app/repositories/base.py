@@ -41,7 +41,7 @@ class BaseRepository(Generic[ModelT]):
         model: Type[ModelT],
         session: AsyncSession,
         *,
-        computed_fields: Iterable[str] = ()
+        computed_fields: Iterable[str] = ()  # 読み取り専用のカラム
     ):
         self.model = model
         self.session = session
@@ -155,50 +155,57 @@ class BaseRepository(Generic[ModelT]):
 
     async def create(
         self,
-        schema_or_dict: SchemaT | dict[str, Any]
+        schema_or_dict: SchemaT | dict[str, Any],
     ) -> ModelT:
         """
-        既存の振る舞い（= その場でコミットして返す）を維持しつつ、
-        save(mode='create_only') に委譲する薄いラッパ。
-        """
-        data: Mapping[str, Any]
-        if isinstance(schema_or_dict, dict):
-            data = schema_or_dict
-        else:
-            # Pydantic v2 想定
-            data = schema_or_dict.model_dump(exclude_unset=True)
+        - Pydantic v2 モデル or dict を受け取り
+        - モデルに存在するカラムだけを抽出して
+        - 1件 INSERT（flush まで）して返す
 
-        # create_only では identify は不要（save 側で存在チェックしない前提）
-        res = await self.save(
-            data,
-            identify=None,
-            mode="create_only",
-            null_policy="overwrite",
-            flush_on_create=True,   # 既存の「すぐ返す」挙動に寄せる
-        )
-        return res.obj
+        commit は呼び出し側（ユースケース層など）で行う。
+        """
+        # Pydantic v2 or dict を共通の dict に揃える
+        if isinstance(schema_or_dict, dict):
+            raw_data: Mapping[str, Any] = schema_or_dict
+        else:
+            raw_data = schema_or_dict.model_dump(exclude_unset=True)
+
+        # model に存在するカラムだけ＆computed_fields を除外
+        payload = self._filter_payload(raw_data)
+
+        # 実際の INSERT は _create_new に任せる
+        obj = await self._create_new(payload, flush_on_create=True)
+        return obj
 
     async def update(
         self,
         record_id: int,
-        schema: SchemaT
+        schema: SchemaT,
     ) -> Optional[ModelT]:
         """
-        既存の「id で更新」APIと同じ見た目で、内部は save(mode='update_only') に委譲。
-        見つからなければ None を返す互換仕様のまま。
+        既存の「id で更新」APIと同じ。
+        - 見つからなければ None を返す
+        - 見つかれば差分のみ更新（None も上書き）して Model を返す
         """
+        # Pydantic v2 モデル → dict 化
         payload = schema.model_dump(exclude_unset=True)
-        payload["id"] = record_id  # identify 用
+        payload["id"] = record_id  # identify 用に id を埋める
 
-        res = await self.save(
-            payload,
-            identify="id",
-            mode="update_only",   # 既存のみ更新。未登録なら作成しない
-            update_cols=None,     # None=制限なし（差分更新は save 側で判定）
-            null_policy="apply",  # 既存実装は None も上書きしていたため
-            lock_existing=True,   # 同一行の同時更新に強くする
-        )
-        return None if res.obj is None else res.obj
+        try:
+            res = await self.save(
+                payload,
+                identify="id",          # id カラムで特定
+                if_not_exists="error",  # 見つからない場合は LookupError を投げさせる
+                if_exists="update_all",  # 全カラム対象で差分更新
+                update_cols=None,       # update_all のときは None でOK
+                null_policy="apply",    # None も上書き（従来仕様と合わせる）
+                lock_existing=True,     # 同一行の同時更新に強くする
+            )
+        except LookupError:
+            # save 内で「レコード見つからない」扱いになった場合
+            return None
+
+        return res.obj
 
     async def delete(self, record_id: int) -> bool:
         """
