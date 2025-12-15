@@ -31,7 +31,7 @@ class GetTask:
     async def execute(self, task_id: int) -> TaskSchema:
         task = await self.repo.get_with_done(task_id)
         if task is None:
-            raise NotFound('task', task_id)
+            raise NotFound("Task not found")
         return task
 
 
@@ -65,7 +65,7 @@ class UpdateTask:
         # Repo.update は存在しないと None を返す実装
         obj = await self.repo.update(task_id, data)
         if obj is None:
-            raise NotFound("task", task_id)
+            raise NotFound("Task not found")
         await self.session.commit()
         # 更新で DB 側が埋める列があるなら refresh（不要なら外してOK）
         await self.session.refresh(obj)
@@ -85,6 +85,6 @@ class DeleteTask:
         # Repo.delete は boolean を返す（commit しない）
         ok = await self.repo.delete(task_id)
         if not ok:
-            raise NotFound("task", task_id)
+            raise NotFound("Task not found")
         await self.session.commit()
         return None

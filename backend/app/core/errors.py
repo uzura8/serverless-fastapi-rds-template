@@ -12,6 +12,7 @@ class AppError(Exception):
         if message:
             self.message = message
         self.details = details
+        super().__init__(self.message)
 
 
 class NotFound(AppError):
