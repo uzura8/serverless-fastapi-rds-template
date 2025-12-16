@@ -161,7 +161,7 @@ class WebcataItemsImporter:
 
         # Create or update item record
         item_payload = to_item_upsert_payload_from_record(rec)
-        await self.item_repo.upsert_from_payload(item_payload, flush_on_create=True)
+        item, is_new_item = await self.item_repo.upsert_from_payload(item_payload, flush_on_create=True)
 
         # Create planning_catalog_item record
         payload = rec.model_dump(exclude_none=True)  # None を除外して dict に変換
@@ -173,12 +173,15 @@ class WebcataItemsImporter:
         })
 
         # Create planning_item record
-        await self.plan_item_repo.upsert_from_payload({
+        plan_item_payload = {
             "planning_code": pcode,
             "item_code": rec.item_code,
             "source_catalog_code": ccode,
             "source_catalog_item_code": rec.catalog_item_code
-        })
+        }
+        if is_new_item:
+            plan_item_payload["is_new_item"] = True  # 今回 insert された item だけ
+        await self.plan_item_repo.upsert_from_payload(plan_item_payload)
 
     async def _get_or_create_pcatalog(self, pcode: str, ccode: str) -> int:
         key = (pcode, ccode)

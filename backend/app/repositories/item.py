@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Tuple
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -54,11 +54,28 @@ class ItemRepository(BaseRepository[ItemModel]):
         data: ItemUpsertPayload,
         *,
         flush_on_create: bool = False
-    ) -> ItemModel:
+    ) -> Tuple[ItemModel, bool]:
         """
-        - PK 'code' で探索（identify="code"）
-        - label 系は常にスキップ（印刷用ラベルは別ロジックで決まる想定）
-        - last_* は should_update_item の判定で条件更新
+        PK 'code' をキーに Item を upsert する。
+
+        挙動:
+        - code が存在しない場合: INSERT（新規作成）
+        - code が存在する場合: 企画優先度や空欄補完ルールに従い UPDATE（または無更新）
+
+        Args:
+            data: upsert 用の payload
+            flush_on_create: 新規作成時に flush するかどうか
+
+        Returns:
+            tuple[ItemModel, bool]:
+                - ItemModel: upsert 後の Item
+                - created: 今回の呼び出しで **新規作成(INSERT)** された場合 True。
+                           既存行の UPDATE / 無更新 の場合は False。
+
+        Notes:
+            - created は「今回 INSERT されたかどうか」だけを表す（更新されたかどうかは表さない）。
+            - label 系は常に更新対象外（印刷用ラベルは別ロジックで決定する想定）。
+            - last_* は should_update_item の判定で条件更新する。
         """
         payload = self._filter_payload(data)
         code = payload.get("code")
@@ -72,7 +89,7 @@ class ItemRepository(BaseRepository[ItemModel]):
                 lock_existing=True,
                 flush_on_create=flush_on_create,
             )
-            return res.obj
+            return res.obj, True
 
         # 企画優先度の比較（prev が無ければ True 扱いでOK）
         is_renew = should_update_item(
@@ -107,7 +124,7 @@ class ItemRepository(BaseRepository[ItemModel]):
                     update_cols.add(c)
 
         if not update_cols:
-            return prev  # 無更新
+            return prev, False  # 無更新
 
         res = await self.save(
             payload,
@@ -118,4 +135,4 @@ class ItemRepository(BaseRepository[ItemModel]):
             lock_existing=True,
             flush_on_create=flush_on_create,
         )
-        return res.obj  # UpsertResult が欲しければ res を返してOK
+        return res.obj, False  # UpsertResult が欲しければ res を返してOK

@@ -2,6 +2,8 @@ from sqlalchemy import (
     ForeignKey,
     UniqueConstraint,
     CheckConstraint,
+    Boolean,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, validates
 from app.db.base import Base
@@ -46,6 +48,13 @@ class PlanningItemModel(TimestampMixin, Base):
         ForeignKey('item.code', ondelete='CASCADE'),
         nullable=False,
         comment="商品コード"
+    )
+
+    is_new_item: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default=false(),
+        comment="新規登録商品フラグ（当該企画回で初めてマスタ登録された商品）",
     )
 
     source_catalog_code: Mapped[int | None] = mapped_column(
