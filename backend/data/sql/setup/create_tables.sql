@@ -107,8 +107,8 @@ CREATE TABLE `planning_catalog` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_planning_catalog_pair` (`planning_code`,`catalog_code`),
   KEY `catalog_code` (`catalog_code`),
-  CONSTRAINT `planning_catalog_ibfk_1` FOREIGN KEY (`planning_code`) REFERENCES `planning` (`code`) ON DELETE CASCADE,
-  CONSTRAINT `planning_catalog_ibfk_2` FOREIGN KEY (`catalog_code`) REFERENCES `catalog` (`code`) ON DELETE CASCADE,
+  CONSTRAINT `planning_catalog_ibfk_1` FOREIGN KEY (`catalog_code`) REFERENCES `catalog` (`code`) ON DELETE CASCADE,
+  CONSTRAINT `planning_catalog_ibfk_2` FOREIGN KEY (`planning_code`) REFERENCES `planning` (`code`) ON DELETE CASCADE,
   CONSTRAINT `planning_catalog_catalog_code_ck` CHECK (regexp_like(`catalog_code`,_utf8mb4'^[0-9]{3}$')),
   CONSTRAINT `planning_catalog_planning_code_ck` CHECK (regexp_like(`planning_code`,_utf8mb4'^[0-9]{8}$'))
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -132,11 +132,9 @@ CREATE TABLE `planning_catalog_item` (
   `deliv_temp_type` enum('FROZEN','CHILLED','NORMAL') NOT NULL COMMENT 'お届け状態',
   PRIMARY KEY (`id`),
   UNIQUE KEY `planning_catalog_item_planning_catalog_id_catalog_item_code_uq` (`planning_catalog_id`,`catalog_item_code`),
-  KEY `fk_pci__item_code__item_code` (`item_code`),
-  CONSTRAINT `fk_pci__item_code__item_code` FOREIGN KEY (`item_code`) REFERENCES `item` (`code`) ON DELETE RESTRICT,
   CONSTRAINT `planning_catalog_item_ibfk_1` FOREIGN KEY (`planning_catalog_id`) REFERENCES `planning_catalog` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `planning_catalog_item_catalog_item_code_ck` CHECK (regexp_like(`catalog_item_code`,_ascii'^[0-9]{6}$')),
-  CONSTRAINT `planning_catalog_item_item_code_ck` CHECK (regexp_like(`item_code`,_ascii'^[0-9]{8}$'))
+  CONSTRAINT `planning_catalog_item_catalog_item_code_ck` CHECK (regexp_like(`catalog_item_code`,_utf8mb4'^[0-9]{6}$')),
+  CONSTRAINT `planning_catalog_item_item_code_ck` CHECK (regexp_like(`item_code`,_utf8mb4'^[0-9]{8}$'))
 ) ENGINE=InnoDB AUTO_INCREMENT=3117 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `planning_catalog_item_detail`;
@@ -196,8 +194,8 @@ CREATE TABLE `planning_catalog_page_item` (
   PRIMARY KEY (`planning_catalog_page_id`,`planning_catalog_item_id`),
   KEY `planning_catalog_item_id` (`planning_catalog_item_id`),
   KEY `ix_pcpi_slot_area` (`slot_area`),
-  CONSTRAINT `planning_catalog_page_item_ibfk_1` FOREIGN KEY (`planning_catalog_page_id`) REFERENCES `planning_catalog_page` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `planning_catalog_page_item_ibfk_2` FOREIGN KEY (`planning_catalog_item_id`) REFERENCES `planning_catalog_item` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `planning_catalog_page_item_ibfk_1` FOREIGN KEY (`planning_catalog_item_id`) REFERENCES `planning_catalog_item` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `planning_catalog_page_item_ibfk_2` FOREIGN KEY (`planning_catalog_page_id`) REFERENCES `planning_catalog_page` (`id`) ON DELETE CASCADE,
   CONSTRAINT `pcpi_pos_x_ck` CHECK (((`pos_x` is null) or (`pos_x` >= 0))),
   CONSTRAINT `pcpi_pos_y_ck` CHECK (((`pos_y` is null) or (`pos_y` >= 0)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -209,6 +207,7 @@ CREATE TABLE `planning_item` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `planning_code` char(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '企画回コード',
   `item_code` char(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '商品コード',
+  `is_new_item` tinyint(1) NOT NULL DEFAULT '0' COMMENT '新規登録商品フラグ（当該企画回で初めてマスタ登録された商品）',
   `source_catalog_code` char(3) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL COMMENT '元の catalog_code',
   `source_catalog_item_code` char(6) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL COMMENT '元の catalog_item_code',
   `created_at` timestamp(6) NOT NULL DEFAULT (now(6)),
@@ -216,8 +215,8 @@ CREATE TABLE `planning_item` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `planning_item_planning_code_item_code_uq` (`planning_code`,`item_code`),
   KEY `item_code` (`item_code`),
-  CONSTRAINT `planning_item_ibfk_1` FOREIGN KEY (`planning_code`) REFERENCES `planning` (`code`) ON DELETE CASCADE,
-  CONSTRAINT `planning_item_ibfk_2` FOREIGN KEY (`item_code`) REFERENCES `item` (`code`) ON DELETE CASCADE,
+  CONSTRAINT `planning_item_ibfk_1` FOREIGN KEY (`item_code`) REFERENCES `item` (`code`) ON DELETE CASCADE,
+  CONSTRAINT `planning_item_ibfk_2` FOREIGN KEY (`planning_code`) REFERENCES `planning` (`code`) ON DELETE CASCADE,
   CONSTRAINT `planning_item_item_code_ck` CHECK (regexp_like(`item_code`,_utf8mb4'^[0-9]{8}$')),
   CONSTRAINT `planning_item_planning_code_ck` CHECK (regexp_like(`planning_code`,_utf8mb4'^[0-9]{8}$'))
 ) ENGINE=InnoDB AUTO_INCREMENT=2177 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -228,12 +227,13 @@ DROP TABLE IF EXISTS `tag`;
 CREATE TABLE `tag` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT 'タグID',
   `name` varchar(50) NOT NULL COMMENT 'タグ名',
-  `created_at` timestamp(6) NOT NULL DEFAULT (now(6)),
-  `updated_at` timestamp(6) NOT NULL DEFAULT (now(6)),
   `planning_code_from` varchar(8) DEFAULT NULL COMMENT '開始企画回',
   `planning_code_to` varchar(8) DEFAULT NULL COMMENT '終了企画回',
   `show_in_category_menu` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'カテゴリメニュー表示対象',
+  `created_at` timestamp(6) NOT NULL DEFAULT (now(6)),
+  `updated_at` timestamp(6) NOT NULL DEFAULT (now(6)),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `tag_name_uk` (`name`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  UNIQUE KEY `tag_name_uk` (`name`),
+  CONSTRAINT `tag_planning_code_range_ck` CHECK (((`planning_code_from` is null) or (`planning_code_to` is null) or (`planning_code_from` <= `planning_code_to`)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

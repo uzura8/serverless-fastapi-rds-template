@@ -354,7 +354,7 @@ source develop/env.sh
 
 #### DB Setup
 
-##### Start Local MySQL
+##### Start Local MySQL (Docker)
 
 ```bash
 cd (project_root/)backend
@@ -364,18 +364,31 @@ sh develop/docker_mysql_run.sh
 ##### Create Local DB
 
 ```bash
-echo "CREATE DATABASE your-db-name DEFAULT CHARACTER SET utf8mb4 DEFAULT COLLATE utf8mb4_0900_ai_ci" | mysql -u your-username -p -P3306 -h 127.0.0.1
+echo "CREATE DATABASE your_db_name DEFAULT CHARACTER SET utf8mb4 DEFAULT COLLATE utf8mb4_0900_ai_ci" | mysql -u your_username -p -P3306 -h 127.0.0.1
 ```
 
-##### Execute CLI commands
+##### Execute CLI commands (Schema = Alembic, Seed = separate)
 
 ```bash
 cd (project_root/)backend
+
+# Help
 poetry run pal-items-cli --help
 poetry run pal-items-cli db --help
-poetry run pal-items-cli db reset-db # Drop and Create tables
-poetry run pal-items-cli db seed-db # Insert initial data
-poetry run pal-items-cli db refresh-db # Drop, Create tables and Insert initial data
+
+# --- Schema operations (Alembic) ---
+poetry run pal-items-cli db upgrade        # (= alembic upgrade head)
+poetry run pal-items-cli db current        # show current revision
+poetry run pal-items-cli db heads          # show heads (detect branching)
+poetry run pal-items-cli db history        # show revision history
+
+# --- Data operations (Seed) ---
+poetry run pal-items-cli db seed-db        # insert initial data (seed only)
+poetry run pal-items-cli db seed-db --upgrade  # upgrade head first, then seed
+
+# --- Rebuild (dev only) ---
+poetry run pal-items-cli db drop-db        # drop all tables (reflect DB)
+poetry run pal-items-cli db refresh-db     # drop -> upgrade head -> seed
 ```
 
 #### Import Items from CSV
@@ -404,7 +417,6 @@ API document is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/
 cd (project_root/)frontend
 npm run gen:api-types
 ```
-
 
 #### Execute Script
 

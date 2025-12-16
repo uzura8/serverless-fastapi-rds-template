@@ -12,7 +12,7 @@ from alembic import context
 # 例: この env.py が <project_root>/migrations/env.py にある想定
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 
-# model を import
+# # model を import
 from app.db.base import Base
 import app.models  # noqa: F401
 
