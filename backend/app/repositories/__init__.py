@@ -13,6 +13,7 @@ from .catalog_content_planning_catalog_page import CatalogContentPlanningCatalog
 from .item import ItemRepository
 from .planning_item import PlanningItemRepository
 from .tag import TagRepository
+from .item_tag import ItemTagRepository
 
 __all__ = [
     BaseRepository,
@@ -28,4 +29,5 @@ __all__ = [
     ItemRepository,
     PlanningItemRepository,
     TagRepository,
+    ItemTagRepository,
 ]

@@ -23,6 +23,10 @@ from .providers import (
     get_delete_tag_use_case,
 )
 
+from .items.views import (
+    router as items_router,
+)
+
 
 router = APIRouter(prefix='/tags', route_class=LoggingRoute)
 
@@ -140,3 +144,7 @@ async def delete_tag(
     await use_case.execute(tag_id=tag_id)
     # 204 No Content なので何も返さない
     return None
+
+router.include_router(
+    items_router, prefix='/{tag_id}'
+)
