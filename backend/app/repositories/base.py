@@ -207,15 +207,23 @@ class BaseRepository(Generic[ModelT]):
 
         return res.obj
 
-    async def delete(self, record_id: int) -> bool:
+    async def delete(self, ident: Any) -> bool:
         """
-        id で 1件削除。commit は呼び出し側（ユースケース層や get_session の外側）で行う。
-        見つからなければ False、削除したら True。
+        指定した識別子で 1件削除する。
+
+        - commit は呼び出し側（use_case / サービス層 / UoW）で行う想定（ここでは行わない）
+        - 見つからなければ False、削除対象が見つかって削除予約できたら True を返す
+
+        Args:
+            ident:
+                SQLAlchemy の `Session.get()` に渡す識別子。
+                - 単一PKの場合: int など（例: 123）
+                - 複合PKの場合: tuple または dict（モデルのPK定義に依存）
+                  例: (item_code, tag_id) / {"item_code": "...", "tag_id": ...}
         """
-        obj = await self.session.get(self.model, record_id)
+        obj = await self.session.get(self.model, ident)
         if obj is None:
             return False
-
         await self.session.delete(obj)
         # ここでは commit しない（UoW 一括コミット方針）
         return True

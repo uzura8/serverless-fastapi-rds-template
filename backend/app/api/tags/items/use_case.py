@@ -1,8 +1,16 @@
+# app/api/tags/items/use_case.py
+from __future__ import annotations
+
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_session
-# from app.core.errors import NotFound
-from app.schemas.item_tag import ItemTagSchema, AttachItemToTagRequest
+from app.core.errors import NotFound
+from app.models import ItemTagModel
+from app.schemas.item_tag import (
+    CreateItemTagByTagSchema,
+    BatchCreateItemTagsByTagSchema,
+    BatchDeleteItemTagsByTagSchema,
+)
 from app.repositories import ItemTagRepository
 
 
@@ -10,11 +18,73 @@ class CreateItemTag:
     def __init__(
         self,
         session: AsyncSession = Depends(get_session),
-        repo: ItemTagRepository = Depends(ItemTagRepository)
+        repo: ItemTagRepository = Depends(ItemTagRepository),
     ) -> None:
         self.session = session
         self.repo = repo
 
-    async def execute(self, tag_id: int, data: AttachItemToTagRequest) -> ItemTagSchema:
-        item_code = data.item_code
-        return await self.repo.create_one(item_code, tag_id)
+    async def execute(self, tag_id: int, data: CreateItemTagByTagSchema) -> ItemTagModel:
+        return await self.repo.create_one(item_code=data.item_code, tag_id=tag_id)
+
+
+class DeleteItemTag:
+    def __init__(
+        self,
+        session: AsyncSession = Depends(get_session),
+        repo: ItemTagRepository = Depends(ItemTagRepository),
+    ) -> None:
+        self.session = session
+        self.repo = repo
+
+    async def execute(self, tag_id: int, item_code: str) -> None:
+        deleted = await self.repo.delete({"item_code": item_code, "tag_id": tag_id})
+        if not deleted:
+            raise NotFound("Tag not found")
+        await self.session.commit()
+
+
+class CreateItemTagsBatch:
+    def __init__(
+        self,
+        session: AsyncSession = Depends(get_session),
+        repo: ItemTagRepository = Depends(ItemTagRepository),
+    ) -> None:
+        self.session = session
+        self.repo = repo
+
+    async def execute(
+        self,
+        tag_id: int,
+        data: BatchCreateItemTagsByTagSchema,
+    ) -> tuple[list[ItemTagModel], list[str]]:
+        codes = data.to_item_codes(unique=True)
+        created, skipped = await self.repo.create_many(
+            item_codes=codes,
+            tag_id=tag_id,
+            on_exists="ignore",  # Skip if already exists
+        )
+        return created, skipped
+
+
+class DeleteItemTagsBatch:
+    def __init__(
+        self,
+        session: AsyncSession = Depends(get_session),
+        repo: ItemTagRepository = Depends(ItemTagRepository),
+    ) -> None:
+        self.session = session
+        self.repo = repo
+
+    async def execute(
+        self,
+        tag_id: int,
+        data: BatchDeleteItemTagsByTagSchema,
+    ) -> tuple[list[ItemTagModel], list[str]]:
+        codes = data.to_item_codes(unique=True)
+
+        deleted, skipped = await self.repo.delete_many(
+            item_codes=codes,
+            tag_id=tag_id,
+            on_not_found="ignore",  # Skip if already deleted
+        )
+        return deleted, skipped

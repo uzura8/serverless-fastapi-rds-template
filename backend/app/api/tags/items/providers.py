@@ -1,4 +1,5 @@
 # app/api/tags/providers.py
+from __future__ import annotations
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,6 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_session
 from app.repositories.item_tag import ItemTagRepository
 from .use_case import CreateItemTag
+from .use_case import (
+    DeleteItemTag,
+    CreateItemTagsBatch,
+    DeleteItemTagsBatch,
+)
 
 
 def get_item_tag_repository(
@@ -18,5 +24,29 @@ def get_create_item_tag_use_case(
     session: AsyncSession = Depends(get_session),
     repo: ItemTagRepository = Depends(get_item_tag_repository),
 ) -> CreateItemTag:
-    """POST /items 用 use case provider"""
-    return CreateItemTag(session, repo)
+    """POST /tags/{tag_id}/items 用"""
+    return CreateItemTag(session=session, repo=repo)
+
+
+def get_delete_item_tag_use_case(
+    session: AsyncSession = Depends(get_session),
+    repo: ItemTagRepository = Depends(get_item_tag_repository),
+) -> DeleteItemTag:
+    """DELETE /tags/{tag_id}/items/{itemCode} 用"""
+    return DeleteItemTag(session=session, repo=repo)
+
+
+def get_create_item_tags_batch_use_case(
+    session: AsyncSession = Depends(get_session),
+    repo: ItemTagRepository = Depends(get_item_tag_repository),
+) -> CreateItemTagsBatch:
+    """POST /tags/{tag_id}/items/batch 用"""
+    return CreateItemTagsBatch(session=session, repo=repo)
+
+
+def get_delete_item_tags_batch_use_case(
+    session: AsyncSession = Depends(get_session),
+    repo: ItemTagRepository = Depends(get_item_tag_repository),
+) -> DeleteItemTagsBatch:
+    """POST /tags/{tag_id}/items/batch-delete 用"""
+    return DeleteItemTagsBatch(session=session, repo=repo)
