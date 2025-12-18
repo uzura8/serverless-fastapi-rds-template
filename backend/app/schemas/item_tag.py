@@ -26,18 +26,15 @@ class ItemTagSchema(ItemTagBaseSchema):
 
 
 class CreateItemTagByTagSchema(BaseSchema):
-    item_code: ItemCode = Field(
-        alias="itemCode",
-        description="商品コード",
-        json_schema_extra={"example": "01234567"},
-    )
+    item_code: ItemCode = Field()
 
 
 class BatchCreateItemTagsByTagSchema(HasItemCodes):
-    item_codes: list[ItemCode] | None = Field(
+    item_codes: list[ItemCode] = Field(
         alias="itemCodes",
         description="商品コード（複数）",
         min_length=1,
+        max_length=50,
         json_schema_extra={"example": ["01234567", "12345678", "23456789"]},
     )
 
@@ -47,5 +44,6 @@ class BatchDeleteItemTagsByTagSchema(HasItemCodes):
         alias="itemCodes",
         description="削除対象の商品コード（複数）",
         min_length=1,
+        max_length=50,
         json_schema_extra={"example": ["38407553", "38407554"]},
     )

@@ -2,8 +2,13 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends, Path, status
 from app.routes import LoggingRoute
+from app.core.pagination.page_token import encode_page_token, decode_page_token
+from app.schemas.common.item import ItemCode
+from app.schemas.item import ItemSchema
 from .schemas import (
     ItemTagSchema,
+    GetTagItemsQuery,
+    GetTagItemsResponse,
     PostItemTagRequest,
     PostItemTagResponse,
     PostItemTagsBatchRequest,
@@ -12,12 +17,14 @@ from .schemas import (
     PostItemTagsBatchDeleteResponse,
 )
 from .use_case import (
+    ListTagItems,
     CreateItemTag,
     DeleteItemTag,
     CreateItemTagsBatch,
     DeleteItemTagsBatch,
 )
 from .providers import (
+    get_list_tag_items_use_case,
     get_create_item_tag_use_case,
     get_delete_item_tag_use_case,
     get_create_item_tags_batch_use_case,
@@ -29,6 +36,33 @@ router = APIRouter(
 )
 
 ITEM_CODE_PATTERN = r"^\d{8}$"
+
+
+@router.get(
+    "",
+    response_model=GetTagItemsResponse,
+    status_code=status.HTTP_200_OK,
+    summary="タグごと商品一覧",
+)
+async def list_tag_items(
+    use_case: Annotated[ListTagItems, Depends(
+        get_list_tag_items_use_case)] = None,
+    tag_id: int = Path(..., description="タグID"),
+    query: Annotated[GetTagItemsQuery, Depends()] = None,
+) -> GetTagItemsResponse:
+    cursor_id = decode_page_token(
+        query.page_token) if query.page_token else None
+    models, next_id = await use_case.execute(
+        tag_id=tag_id,
+        count=query.count,
+        order=query.order,
+        cursor_id=cursor_id,
+    )
+
+    return GetTagItemsResponse(
+        items=[ItemSchema.model_validate(m) for m in models],
+        pageToken=(encode_page_token(next_id) if next_id else None),
+    )
 
 
 @router.post(
@@ -57,8 +91,8 @@ async def create_item_tag(
 async def delete_item_tag(
     use_case: Annotated[DeleteItemTag, Depends(get_delete_item_tag_use_case)],
     tag_id: int,
-    itemCode: str = Path(..., description="商品コード（8桁数字）",
-                         pattern=ITEM_CODE_PATTERN),
+    itemCode: ItemCode = Path(..., description="商品コード（8桁数字）",
+                              pattern=ITEM_CODE_PATTERN),
 ) -> None:
     """
     DELETE /tags/{tag_id}/items/{itemCode}

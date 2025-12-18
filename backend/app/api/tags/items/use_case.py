@@ -5,13 +5,39 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_session
 from app.core.errors import NotFound
-from app.models import ItemTagModel
+from app.models import ItemModel, ItemTagModel
+from app.schemas.common.pagination import Order
 from app.schemas.item_tag import (
     CreateItemTagByTagSchema,
     BatchCreateItemTagsByTagSchema,
     BatchDeleteItemTagsByTagSchema,
 )
 from app.repositories import ItemTagRepository
+
+
+class ListTagItems:
+    """
+    GET /tags/{tagId}/items
+    """
+
+    def __init__(self, session: AsyncSession, repo: ItemTagRepository) -> None:
+        self.session = session
+        self.repo = repo
+
+    async def execute(
+        self,
+        tag_id: int,
+        *,
+        count: int = 20,
+        order: Order = "asc",
+        cursor_id: int | None,
+    ) -> tuple[list[ItemModel], str | None]:
+        return await self.repo.list_items_by_tag_cursor(
+            tag_id=tag_id,
+            limit=count,
+            order=order,
+            cursor_id=cursor_id,
+        )
 
 
 class CreateItemTag:
@@ -37,7 +63,7 @@ class DeleteItemTag:
         self.repo = repo
 
     async def execute(self, tag_id: int, item_code: str) -> None:
-        deleted = await self.repo.delete_by_pk({"item_code": item_code, "tag_id": tag_id})
+        deleted = await self.repo.delete_by_unique(item_code=item_code, tag_id=tag_id)
         if not deleted:
             raise NotFound("Tag not found")
         await self.session.commit()

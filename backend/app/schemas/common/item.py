@@ -1,6 +1,6 @@
 # app/schemas/common/item.py
 from typing import Annotated
-from pydantic import StringConstraints
+from pydantic import StringConstraints, Field
 
 ItemCode = Annotated[
     str,
@@ -8,5 +8,10 @@ ItemCode = Annotated[
         min_length=8,
         max_length=8,
         pattern=r"^\d{8}$"
+    ),
+    Field(
+        alias="itemCode",
+        description="商品コード",
+        examples=["12345678"],  # ← 8桁に合わせる（元の '123456' は制約と矛盾してる）
     ),
 ]

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pydantic import Field
 from app.schemas.base import BaseSchema
+from app.schemas.common.pagination import Order
 from app.schemas.common.item import ItemCode
 from app.schemas.item_tag import (
     ItemTagSchema,
@@ -10,6 +11,22 @@ from app.schemas.item_tag import (
     BatchCreateItemTagsByTagSchema,
     BatchDeleteItemTagsByTagSchema,
 )
+from app.schemas.item import ItemSchema
+
+
+class GetTagItemsQuery(BaseSchema):
+    """
+    GET /tags/{tagId}/items のクエリ
+    """
+    count: int = Field(default=20, ge=1, le=100, description="取得件数")
+    order: Order = Field(default="asc", description="並び順（id順）")
+    page_token: str | None = Field(
+        default=None, alias="pageToken", description="追加読み込み用トークン")
+
+
+class GetTagItemsResponse(BaseSchema):
+    items: list[ItemSchema]
+    page_token: str | None = Field(default=None, alias="pageToken")
 
 
 class PostItemTagRequest(CreateItemTagByTagSchema):

@@ -2,6 +2,7 @@ from typing import Literal
 from pydantic import Field
 from .base import BaseSchema
 from app.models.enums import DelivTempType
+from app.schemas.common.item import ItemCode
 
 SortKey = Literal["code"]
 
@@ -52,10 +53,8 @@ class ItemBaseSchema(BaseSchema):
 
 
 class ItemSchema(ItemBaseSchema):
-    code: str = Field(
-        description="商品コード",
-        length=6,
-        json_schema_extra={'example': '123456'}
+    code: ItemCode = Field(
+        alias="code",
     )
     last_planning_code: str | None = Field(
         default=None,

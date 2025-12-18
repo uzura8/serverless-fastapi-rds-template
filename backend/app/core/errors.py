@@ -25,9 +25,27 @@ class AlreadyExists(AppError):
     message = "Resource already exists"
 
 
-class ConstraintViolation(AppError):
+class BadRequest(AppError):
+    """
+    400 系の基底（クライアントのリクエストが不正）
+    - パラメータ不正、形式不正、pageToken 不正など
+    """
     status_code = 400
+    message = "Bad Request"
+
+
+class ConstraintViolation(BadRequest):
+    """
+    入力値が仕様上の制約に違反（range/pattern/相関など）
+    """
     message = "Constraint violation"
+
+
+class InvalidPageToken(BadRequest):
+    """
+    pageToken が不正（decode不可/形式不正/値が不正）
+    """
+    message = "Invalid pageToken"
 
 
 class UnprocessableEntity(AppError):

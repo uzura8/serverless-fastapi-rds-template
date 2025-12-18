@@ -8,6 +8,7 @@ from app.db.session import get_session
 from app.repositories.item_tag import ItemTagRepository
 from .use_case import CreateItemTag
 from .use_case import (
+    ListTagItems,
     DeleteItemTag,
     CreateItemTagsBatch,
     DeleteItemTagsBatch,
@@ -18,6 +19,14 @@ def get_item_tag_repository(
     session: AsyncSession = Depends(get_session),
 ) -> ItemTagRepository:
     return ItemTagRepository(session)
+
+
+def get_list_tag_items_use_case(
+    session: AsyncSession = Depends(get_session),
+    repo: ItemTagRepository = Depends(get_item_tag_repository),
+) -> ListTagItems:
+    """GET /tags/{tagId}/items 用"""
+    return ListTagItems(session=session, repo=repo)
 
 
 def get_create_item_tag_use_case(

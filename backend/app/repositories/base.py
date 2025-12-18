@@ -21,6 +21,7 @@ from sqlalchemy.orm import (
     selectinload,
     joinedload,
 )
+from app.core.errors import ConstraintViolation
 from app.db.base import Base
 
 
@@ -266,6 +267,31 @@ class BaseRepository(Generic[ModelT]):
         if obj is None:
             return False
         await self.session.delete(obj)
+        return True
+
+    async def delete_by_unique(self, **kwargs: Any) -> bool:
+        """
+        ユニーク制約/ユニークindex前提で、filter_by(**kwargs) に一致する 1件を削除する。
+
+        - 見つからなければ False
+        - 2件以上ヒットしたら「ユニーク前提が崩れてる」ので例外（安全側）
+        - commit は呼び出し側（UoW方針）
+
+        例:
+          await repo.delete_by_unique(tag_id=1, item_code="01234567")
+        """
+        stmt = select(self.model).filter_by(**kwargs).limit(2)
+        objs = (await self.session.execute(stmt)).scalars().all()
+
+        if not objs:
+            return False
+        if len(objs) > 1:
+            raise ConstraintViolation(
+                "Multiple rows matched for unique delete",
+                details={"filters": kwargs},
+            )
+
+        await self.session.delete(objs[0])
         return True
 
     async def _create_new(

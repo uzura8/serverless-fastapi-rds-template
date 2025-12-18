@@ -26,21 +26,28 @@ class ItemTagModel(CreatedAtMixin, Base):
             "item_code",
             name="item_tag_tag_id_item_code_uk",
         ),
-        Index("item_tag_tag_id_idx", "tag_id"),
-        Index("item_tag_item_code_idx", "item_code"),
+        Index("item_tag_tag_id_id_idx", "tag_id", "id"),
+        Index("item_tag_item_code_id_idx", "item_code", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BIGINT_UNSIGNED(),
+        primary_key=True,
+        autoincrement=True,
+        comment="サロゲートID（ページング用）",
     )
 
     tag_id: Mapped[int] = mapped_column(
         BIGINT_UNSIGNED(),
         ForeignKey("tag.id", ondelete="CASCADE"),
-        primary_key=True,
+        nullable=False,
         comment="タグID",
     )
 
     item_code: Mapped[str] = mapped_column(
         CHAR_BIN(8),
         ForeignKey("item.code", ondelete="CASCADE"),
-        primary_key=True,
+        nullable=False,
         comment="商品コード",
     )
 

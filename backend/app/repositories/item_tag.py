@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 from typing import Literal
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, asc, desc
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AlreadyExists, NotFound
-from app.models import ItemTagModel
+from app.models import ItemTagModel, ItemModel
 from app.schemas.common.item import ItemCode
+from app.schemas.common.pagination import Order
 from .base import BaseRepository
+
 
 OnExists = Literal["error", "ignore"]
 OnNotFound = Literal["error", "ignore"]
@@ -17,19 +20,65 @@ class ItemTagRepository(BaseRepository[ItemTagModel]):
     def __init__(self, session: AsyncSession):
         super().__init__(ItemTagModel, session)
 
+    async def list_items_by_tag_cursor(
+        self,
+        *,
+        tag_id: int,
+        limit: int,
+        order: Order = "asc",
+        cursor_id: int | None = None,
+    ) -> tuple[list[ItemModel], str | None]:
+        """
+        tag_id に紐づく Item 一覧を item_tag.id でカーソル取得する。
+
+        - order="asc": id ASC, cursorは id > cursor_id
+        - order="desc": id DESC, cursorは id < cursor_id
+        - 次ページ判定のため limit+1 件取得し、次カーソルは「このページの最後の item_tag.id」
+        """
+        it = ItemTagModel
+
+        stmt = (
+            select(ItemModel, it.id)
+            .join(it, it.item_code == ItemModel.code)
+            .where(it.tag_id == tag_id)
+        )
+
+        if cursor_id is not None:
+            stmt = stmt.where(it.id > cursor_id) if order == "asc" else stmt.where(
+                it.id < cursor_id)
+
+        stmt = stmt.order_by(asc(it.id) if order == "asc" else desc(it.id))
+        stmt = stmt.limit(limit + 1)
+
+        res = await self.session.execute(stmt)
+        rows = res.all()
+
+        has_more = len(rows) > limit
+        page_rows = rows[:limit]
+
+        items = [r[0] for r in page_rows]
+
+        next_id: int | None = None
+        if has_more and page_rows:
+            next_id = page_rows[-1][1]
+
+        return items, next_id
+
     async def create_one(self, item_code: str, tag_id: int) -> ItemTagModel:
         """
         Create a ItemTag record by tag_id.
         """
-        pk = {
-            "item_code": item_code,
-            "tag_id": tag_id,
-        }
-        if await self.get_by_pk(pk):
-            raise AlreadyExists("item_tag", details=pk)
+        keys = {"tag_id": tag_id, "item_code": item_code}
+        if await self.get_by_unique(**keys):
+            raise AlreadyExists("item_tag", details=keys)
 
-        obj = await self.create(pk)
-        await self.session.commit()
+        try:
+            obj = await self.create(keys)
+            await self.session.commit()
+        except IntegrityError as e:
+            await self.session.rollback()
+            raise AlreadyExists("item_tag", details=keys) from e
+
         await self.session.refresh(obj)
         return obj
 
@@ -73,8 +122,9 @@ class ItemTagRepository(BaseRepository[ItemTagModel]):
                 skipped.append(code)
                 continue
 
-            pk = {"item_code": code, "tag_id": tag_id}
-            obj = await self.create(pk)  # BaseRepository.create が commit しない想定
+            keys = {"item_code": code, "tag_id": tag_id}
+            # BaseRepository.create が commit しない想定
+            obj = await self.create(keys)
             created.append(obj)
 
         await self.session.commit()
