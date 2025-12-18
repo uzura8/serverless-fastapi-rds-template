@@ -28,7 +28,7 @@ class PlanningItemRepository(BaseRepository[
         payload = self._filter_payload(data)
 
         # 既存取得（あれば優先度判定に使う）
-        prev = await self.get_by_unique(
+        prev = await self.get_one_by_unique(
             planning_code=payload["planning_code"],
             item_code=payload["item_code"],
         )

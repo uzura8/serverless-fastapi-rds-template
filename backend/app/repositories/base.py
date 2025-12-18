@@ -122,7 +122,7 @@ class BaseRepository(Generic[ModelT]):
 
         raise ValueError("Composite PK must be passed as tuple or dict")
 
-    async def get_by_pk(
+    async def get_one_by_pk(
         self,
         ident: PkIdent,
         load_relations: list[str] | None = None
@@ -157,10 +157,10 @@ class BaseRepository(Generic[ModelT]):
         )
         return await self.session.scalar(stmt)
 
-    async def get_by_unique(self, **kwargs) -> Optional[ModelT]:
+    async def get_one_by_unique(self, **kwargs) -> Optional[ModelT]:
         """
         ユニーク制約/インデックスを前提に、filter_by(**kwargs) で1件取得。
-        例: repo.get_by_unique(planning_code="20250101", item_code="00001234")
+        例: repo.get_one_by_unique(planning_code="20250101", item_code="00001234")
         """
         stmt = select(self.model).filter_by(**kwargs).limit(1)
         return await self.session.scalar(stmt)

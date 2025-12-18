@@ -43,7 +43,7 @@ class GetTag:
         self.repo = repo
 
     async def execute(self, tag_id: int) -> TagSchema:
-        tag = await self.repo.get_by_pk(tag_id)
+        tag = await self.repo.get_one_by_pk(tag_id)
         if tag is None:
             raise NotFound("Tag not found")
         return tag
@@ -59,7 +59,7 @@ class CreateTag:
         self.repo = repo
 
     async def execute(self, data: TagCreateSchema) -> TagSchema:
-        existing = await self.repo.get_by_unique(name=data.name)
+        existing = await self.repo.get_one_by_unique(name=data.name)
         if existing:
             raise AlreadyExists("Tag already exists")
 

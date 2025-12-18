@@ -69,7 +69,7 @@ class ItemTagRepository(BaseRepository[ItemTagModel]):
         Create a ItemTag record by tag_id.
         """
         keys = {"tag_id": tag_id, "item_code": item_code}
-        if await self.get_by_unique(**keys):
+        if await self.get_one_by_unique(**keys):
             raise AlreadyExists("item_tag", details=keys)
 
         try:
