@@ -83,7 +83,7 @@ class DeleteTask:
 
     async def execute(self, task_id: int) -> None:
         # Repo.delete は boolean を返す（commit しない）
-        ok = await self.repo.delete(task_id)
+        ok = await self.repo.delete_by_pk(task_id)
         if not ok:
             raise NotFound("Task not found")
         await self.session.commit()

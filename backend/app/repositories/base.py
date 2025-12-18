@@ -9,8 +9,9 @@ from typing import (
     Sequence,
     Type,
     TypeVar,
+    TypeAlias,
     Iterable,
-    Union
+    Union,
 )
 from dataclasses import dataclass
 from sqlalchemy import inspect
@@ -26,6 +27,7 @@ from app.db.base import Base
 # Type variables for generic typing
 ModelT = TypeVar("ModelT", bound=Base)
 SchemaT = TypeVar("SchemaType")
+PkIdent: TypeAlias = Any | tuple[Any, ...] | dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -82,25 +84,64 @@ class BaseRepository(Generic[ModelT]):
                 opts.append(selectinload(getattr(self.model, relation)))
         return tuple(opts)
 
-    async def get_by_pk(self, pk, load_relations: list[str] | None = None) -> Optional[ModelT]:
-        """
-        主キーで1件取得。単一PKは値そのまま、複合PKは dict で指定:
-        repo.get({"tenant_id": 1, "id": 10})
-        """
+    def _validate_pk_ident(self, ident: PkIdent) -> None:
         mapper = inspect(self.model)
         pk_cols = mapper.primary_key
+        pk_keys = [c.key for c in pk_cols]
 
-        if len(pk_cols) == 1 and not isinstance(pk, dict):
-            where = (pk_cols[0] == pk,)
-        elif isinstance(pk, dict):
-            where = tuple(getattr(self.model, k) == v for k, v in pk.items())
-        else:
-            raise ValueError("Composite PK は dict で渡して")
+        # 単一PK
+        if len(pk_cols) == 1:
+            if isinstance(ident, tuple):
+                raise ValueError(
+                    "Single PK should be specified as scalar or dict")
+            if isinstance(ident, dict):
+                # {"id": 1} みたいな形を許可
+                if set(ident.keys()) != {pk_keys[0]}:
+                    msg = f"When specifying single PK as dict, use key '{pk_keys[0]}'"
+                    raise ValueError(msg)
+            return
 
-        stmt = select(self.model).where(*where).limit(1).options(
-            *self._build_load_options(load_relations)
+        # 複合PK
+        if isinstance(ident, dict):
+            expected = set(pk_keys)
+            given = set(ident.keys())
+            missing = expected - given
+            extra = given - expected
+            if missing:
+                raise ValueError(f"PK dict missing keys: {sorted(missing)}")
+            if extra:
+                raise ValueError(f"PK dict has unknown keys: {sorted(extra)}")
+            return
+
+        if isinstance(ident, tuple):
+            if len(ident) != len(pk_cols):
+                raise ValueError(
+                    f"Composite PK tuple length mismatch: expected={len(pk_cols)}")
+            return
+
+        raise ValueError("Composite PK must be passed as tuple or dict")
+
+    async def get_by_pk(
+        self,
+        ident: PkIdent,
+        load_relations: list[str] | None = None
+    ) -> Optional[ModelT]:
+        """
+        主キーで1件取得（session.get の指定方式に準拠）
+        - 単一PK: scalar（例: 123）または dict（例: {"id": 123}）
+        - 複合PK: tuple（PK定義順）または dict（推奨）
+        """
+        self._validate_pk_ident(ident)
+
+        options = self._build_load_options(load_relations)
+        # options を効かせたい時は refresh させる
+        populate_existing = bool(load_relations)
+        return await self.session.get(
+            self.model,
+            ident,
+            options=options,
+            populate_existing=populate_existing,
         )
-        return await self.session.scalar(stmt)
 
     async def find_one_by(
         self,
@@ -207,7 +248,7 @@ class BaseRepository(Generic[ModelT]):
 
         return res.obj
 
-    async def delete(self, ident: Any) -> bool:
+    async def delete_by_pk(self, ident: PkIdent) -> bool:
         """
         指定した識別子で 1件削除する。
 
@@ -225,7 +266,6 @@ class BaseRepository(Generic[ModelT]):
         if obj is None:
             return False
         await self.session.delete(obj)
-        # ここでは commit しない（UoW 一括コミット方針）
         return True
 
     async def _create_new(

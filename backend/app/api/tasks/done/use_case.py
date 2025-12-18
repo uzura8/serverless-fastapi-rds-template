@@ -34,7 +34,7 @@ class DeleteDone:
         if obj is None:
             raise NotFound("done", task_id)
 
-        ok = await self.repo.delete(task_id)  # Repo 側では commit しない
+        ok = await self.repo.delete_by_pk(task_id)  # Repo 側では commit しない
         if not ok:
             # get に通っていれば通常ここは通らないが保険で
             raise NotFound("done", task_id)

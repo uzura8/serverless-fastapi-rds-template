@@ -37,7 +37,7 @@ class DeleteItemTag:
         self.repo = repo
 
     async def execute(self, tag_id: int, item_code: str) -> None:
-        deleted = await self.repo.delete({"item_code": item_code, "tag_id": tag_id})
+        deleted = await self.repo.delete_by_pk({"item_code": item_code, "tag_id": tag_id})
         if not deleted:
             raise NotFound("Tag not found")
         await self.session.commit()

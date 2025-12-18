@@ -98,7 +98,7 @@ class DeleteTag:
         self.repo = repo
 
     async def execute(self, tag_id: int) -> None:
-        deleted = await self.repo.delete(tag_id)
+        deleted = await self.repo.delete_by_pk(tag_id)
         if not deleted:
             raise NotFound("Tag not found")
 
