@@ -1,15 +1,12 @@
 from typing import Optional, Annotated
 from fastapi import APIRouter, Depends, Query
-from fastapi_pagination.ext.sqlalchemy import paginate
 from app.routes import LoggingRoute
 from app.schemas.catalog_page_item import CatalogPageItemSchema
 from app.schemas.catalog_page_item import SortKey
 from app.schemas.common.pagination import Order
 from app.api.dependencies.pagination import CustomParams, CustomPage, CustomPageT
 from .schemas import SlotAreaParams
-from .use_case import (
-    ListPlanningCatalogPageItems,
-)
+from .use_case import ListPlanningCatalogPageItems
 from .providers import get_list_pcpi_use_case
 
 
@@ -56,7 +53,8 @@ async def get_planning_catalog_page_items(
         description="ソート順"
     ),
 ) -> CustomPageT[CatalogPageItemSchema]:
-    query = use_case.execute(
+    return await use_case.execute(
+        params=params,
         planning_code=planning_code,
         catalog_code=catalog_code,
         item_code=item_code,
@@ -65,4 +63,3 @@ async def get_planning_catalog_page_items(
         sort=sort,
         order=order,
     )
-    return await paginate(use_case.session, query, params)

@@ -1,5 +1,7 @@
 # app/api/tags/use_case.py
 from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi_pagination.bases import AbstractPage, AbstractParams
+from fastapi_pagination.ext.sqlalchemy import apaginate
 from app.core.errors import NotFound, AlreadyExists
 from app.repositories import TagRepository
 from app.models import TagModel
@@ -16,22 +18,24 @@ class ListTags:
         self.session = session
         self.repo = repo
 
-    def execute(
+    async def execute(
         self,
         *,
+        params: AbstractParams,
         sort: SortKey | None = None,
         order: Order = "asc",
         name: str | None = None,
         planning_month_from: str | None = None,
         planning_month_to: str | None = None,
     ):
-        return self.repo.build_list_query(
+        q = self.repo.build_list_query(
             sort=sort,
             order=order,
             name=name,
             planning_month_from=planning_month_from,
             planning_month_to=planning_month_to,
         )
+        return await apaginate(self.session, q, params=params)
 
 
 class GetTag:

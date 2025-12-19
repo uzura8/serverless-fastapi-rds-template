@@ -1,10 +1,9 @@
 # app/api/tags/views.py
 from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, Query, Path, status
-from fastapi_pagination.ext.sqlalchemy import paginate
 from app.core.errors import UnprocessableEntity
 from app.routes import LoggingRoute
-from app.api.dependencies.pagination import CustomParams, CustomPageT
+from app.api.dependencies.pagination import CustomParams, CustomPage, CustomPageT
 from app.schemas.tag import TagSchema, SortKey
 from app.schemas.common.pagination import Order
 from .schemas import (
@@ -34,7 +33,7 @@ router = APIRouter(prefix='/tags', route_class=LoggingRoute)
 PLANNING_MONTH_PATTERN = r"^20\d{2}(0[1-9]|1[0-2])$"  # YYYYmm
 
 
-@router.get('', response_model=GetTagsResponse, summary="タグ一覧取得")
+@router.get('', response_model=CustomPage[TagSchema], summary="タグ一覧取得")
 async def get_tags(
     use_case: Annotated[
         ListTags, Depends(get_list_tags_use_case)
@@ -82,7 +81,8 @@ async def get_tags(
             },
         )
 
-    query = use_case.execute(
+    return await use_case.execute(
+        params=params,
         # planning_code=planning_code,
         sort=sort,
         order=order,
@@ -90,7 +90,6 @@ async def get_tags(
         planning_month_from=planning_month_from,
         planning_month_to=planning_month_to,
     )
-    return await paginate(use_case.session, query, params)
 
 
 @router.get(

@@ -1,6 +1,6 @@
+# app/api/items/views.py
 from typing import Annotated
 from fastapi import APIRouter, Depends, Query
-from fastapi_pagination.ext.sqlalchemy import paginate
 from app.routes import LoggingRoute
 from app.schemas.item import ItemSchema, SortKey
 from app.schemas.common.pagination import Order
@@ -27,9 +27,8 @@ async def get_items(
         description="ソート順"
     ),
 ) -> CustomPageT[ItemSchema]:
-    query = use_case.execute(
-        # planning_code=planning_code,
+    return await use_case.execute(
+        params=params,
         sort=sort,
         order=order,
     )
-    return await paginate(use_case.session, query, params)
