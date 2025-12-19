@@ -1,3 +1,4 @@
+# app/api/tags/views.py
 from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, Query, Path, status
 from fastapi_pagination.ext.sqlalchemy import paginate
@@ -102,7 +103,7 @@ async def get_tag(
     tag_id: int = Path(..., description="タグID"),
 ) -> GetTagResponse:
     tag = await use_case.execute(tag_id=tag_id)
-    return tag
+    return GetTagResponse.model_validate(tag)
 
 
 @router.post(

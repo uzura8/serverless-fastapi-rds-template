@@ -1,7 +1,9 @@
+# app/api/tags/use_case.py
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import NotFound, AlreadyExists
 from app.repositories import TagRepository
-from app.schemas.tag import SortKey, TagSchema, TagCreateSchema, TagUpdateSchema
+from app.models import TagModel
+from app.schemas.tag import SortKey, TagCreateSchema, TagUpdateSchema
 from app.schemas.common.pagination import Order
 
 
@@ -33,7 +35,6 @@ class ListTags:
 
 
 class GetTag:
-
     def __init__(
         self,
         session: AsyncSession,
@@ -42,11 +43,11 @@ class GetTag:
         self.session = session
         self.repo = repo
 
-    async def execute(self, tag_id: int) -> TagSchema:
-        tag = await self.repo.get_one_by_pk(tag_id)
-        if tag is None:
+    async def execute(self, tag_id: int) -> TagModel:
+        obj = await self.repo.get_one_by_pk(tag_id)
+        if obj is None:
             raise NotFound("Tag not found")
-        return tag
+        return obj
 
 
 class CreateTag:
@@ -58,7 +59,7 @@ class CreateTag:
         self.session = session
         self.repo = repo
 
-    async def execute(self, data: TagCreateSchema) -> TagSchema:
+    async def execute(self, data: TagCreateSchema) -> TagModel:
         existing = await self.repo.get_one_by_unique(name=data.name)
         if existing:
             raise AlreadyExists("Tag already exists")
@@ -78,7 +79,7 @@ class UpdateTag:
         self.session = session
         self.repo = repo
 
-    async def execute(self, tag_id: int, data: TagUpdateSchema) -> TagSchema:
+    async def execute(self, tag_id: int, data: TagUpdateSchema) -> TagModel:
         # Repo.update は存在しないと None を返す実装
         obj = await self.repo.update(tag_id, data)
         if obj is None:

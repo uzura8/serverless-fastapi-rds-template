@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.schemas.planning import PlanningSchema
 from app.repositories import PlanningRepository
+from app.models import PlanningModel
 
 
 class ListPlannings:
@@ -12,5 +12,5 @@ class ListPlannings:
         self.session = session
         self.repo = repo
 
-    async def execute(self, order: str, count: int) -> list[PlanningSchema]:
+    async def execute(self, order: str, count: int) -> list[PlanningModel]:
         return await self.repo.get_all(order_by=[("code", order)], limit=count)

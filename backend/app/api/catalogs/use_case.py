@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.schemas.catalog import CatalogSchema
 from app.repositories import CatalogRepository
+from app.models import CatalogModel
 
 
 class ListCatalogs:
@@ -12,5 +12,5 @@ class ListCatalogs:
         self.session = session
         self.repo = repo
 
-    async def execute(self, order: str) -> list[CatalogSchema]:
+    async def execute(self, order: str) -> list[CatalogModel]:
         return await self.repo.get_all(order_by=[("code", order)])
