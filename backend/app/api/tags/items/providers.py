@@ -5,7 +5,7 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_session
-from app.repositories.item_tag import ItemTagRepository
+from app.repositories import ItemTagRepository, ItemRepository
 from .use_case import CreateItemTag
 from .use_case import (
     ListTagItems,
@@ -19,6 +19,12 @@ def get_item_tag_repository(
     session: AsyncSession = Depends(get_session),
 ) -> ItemTagRepository:
     return ItemTagRepository(session)
+
+
+def get_item_repository(
+    session: AsyncSession = Depends(get_session),
+) -> ItemRepository:
+    return ItemRepository(session)
 
 
 def get_list_tag_items_use_case(
@@ -48,9 +54,10 @@ def get_delete_item_tag_use_case(
 def get_create_item_tags_batch_use_case(
     session: AsyncSession = Depends(get_session),
     repo: ItemTagRepository = Depends(get_item_tag_repository),
+    item_repo: ItemRepository = Depends(get_item_repository),
 ) -> CreateItemTagsBatch:
     """POST /tags/{tag_id}/items/batch 用"""
-    return CreateItemTagsBatch(session=session, repo=repo)
+    return CreateItemTagsBatch(session=session, repo=repo, item_repo=item_repo)
 
 
 def get_delete_item_tags_batch_use_case(

@@ -98,14 +98,7 @@ class ItemTagRepository(BaseRepository[ItemTagModel]):
         if not item_codes:
             return [], []
 
-        stmt = (
-            select(ItemTagModel.item_code)
-            .where(ItemTagModel.tag_id == tag_id)
-            .where(ItemTagModel.item_code.in_(item_codes))
-        )
-        rows = await self.session.execute(stmt)
-        existing = set(rows.scalars().all())
-
+        existing = await self.get_existing_values('item_code', item_codes)
         if existing and on_exists == "error":
             # どれが既存か返せるよう details を厚めにするのが実用的
             raise AlreadyExists(

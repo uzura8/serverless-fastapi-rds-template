@@ -12,7 +12,7 @@ from app.schemas.item_tag import (
     BatchCreateItemTagsByTagSchema,
     BatchDeleteItemTagsByTagSchema,
 )
-from app.repositories import ItemTagRepository
+from app.repositories import ItemTagRepository, ItemRepository
 
 
 class ListTagItems:
@@ -74,9 +74,11 @@ class CreateItemTagsBatch:
         self,
         session: AsyncSession = Depends(get_session),
         repo: ItemTagRepository = Depends(ItemTagRepository),
+        item_repo: ItemRepository = Depends(ItemRepository),
     ) -> None:
         self.session = session
         self.repo = repo
+        self.item_repo = item_repo
 
     async def execute(
         self,
@@ -84,6 +86,16 @@ class CreateItemTagsBatch:
         data: BatchCreateItemTagsByTagSchema,
     ) -> tuple[list[ItemTagModel], list[str]]:
         codes = data.to_item_codes(unique=True)
+
+        # Check items exist
+        existing_item_codes = await self.item_repo.get_existing_values("code", codes)
+        missing = [c for c in codes if c not in existing_item_codes]
+        if missing:
+            raise NotFound(
+                "item",
+                details={"tag_id": tag_id, "missingItemCodes": missing},
+            )
+
         created, skipped = await self.repo.create_many(
             item_codes=codes,
             tag_id=tag_id,

@@ -14,13 +14,14 @@ from typing import (
     Union,
 )
 from dataclasses import dataclass
-from sqlalchemy import inspect
+from sqlalchemy import inspect, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import (
     selectinload,
     joinedload,
 )
+from sqlalchemy.orm.attributes import InstrumentedAttribute
 from app.core.errors import ConstraintViolation
 from app.db.base import Base
 
@@ -194,6 +195,96 @@ class BaseRepository(Generic[ModelT]):
 
         result = await self.session.execute(query)
         return result.scalars().all()
+
+    def _col(self, key: str | InstrumentedAttribute) -> InstrumentedAttribute:
+        """
+        モデルのカラム指定を「SQLAlchemyの属性（InstrumentedAttribute）」に正規化する内部ヘルパ。
+
+        BaseRepository の汎用メソッド（get_in_values / get_existing_values など）では、
+        呼び出し側が以下どちらの形式でカラムを指定できるようにしたい。
+
+        - 文字列: "code", "id", "tag_id" など（self.model の属性名）
+        - 属性:   ItemModel.code, TagModel.id のような InstrumentedAttribute
+
+        Returns
+        -------
+        InstrumentedAttribute
+            self.model のカラム属性（SQLAlchemyの式構築に使用できるもの）。
+        """
+        return getattr(self.model, key) if isinstance(key, str) else key
+
+    async def get_by_in_values(
+        self,
+        key: str | InstrumentedAttribute,
+        values: Sequence[Any],
+        # *,
+        # load_relations: list[str] | None = None,
+    ) -> list[ModelT]:
+        """
+        任意カラム key に対して IN(values) でまとめて取得し、モデルのリストを返す
+        - key は "code" のような文字列 or Model.code のような属性
+        """
+        if not values:
+            return []
+
+        col = self._col(key)
+        stmt = select(self.model).where(col.in_(values))
+        # load_relations を使うならここで options を付与（既存実装に合わせて）
+        # stmt = stmt.options(*self._build_load_options(load_relations))
+        rows = await self.session.execute(stmt)
+        # rows.all() → [Row(ItemModel(...)), Row(ItemModel(...))]
+        # rows.scalars().all() → [ItemModel(...), ItemModel(...)]
+        # list() →念の為
+        return list(rows.scalars().all())
+
+    async def get_existing_values(
+        self,
+        key: str | InstrumentedAttribute,
+        values: Sequence[Any],
+    ) -> set[Any]:
+        """
+        任意カラム key に対して IN(values) で「存在する値だけ」を返す（distinct）。
+        存在チェック用途（missing算出）に向く。
+        """
+        if not values:
+            return set()
+
+        col = self._col(key)
+        stmt = select(col).where(col.in_(values)).distinct()
+        rows = await self.session.execute(stmt)
+        return set(rows.scalars().all())
+
+    async def get_by_pks(
+        self,
+        pks: Sequence[Any],
+        *,
+        load_relations: list[str] | None = None,
+    ) -> list[ModelT]:
+        """
+        主キーでまとめて取得する。
+        - 単一PK: pks = [1,2,3] のように値列
+        - 複合PK: pks = [{"tag_id":1,"item_code":"01234567"}, ...] のように dict 列
+        """
+        if not pks:
+            return []
+
+        mapper = inspect(self.model)
+        pk_cols = mapper.primary_key
+
+        if len(pk_cols) == 1:
+            col = pk_cols[0]
+            stmt = select(self.model).where(col.in_(pks))
+        else:
+            if not all(isinstance(x, dict) for x in pks):
+                raise ValueError("Composite PK は dict の list で渡して")
+            cols = pk_cols
+            # pks(dict) -> tuple list (col順に並べる)
+            tuples = [tuple(pk[c.name] for c in cols) for pk in pks]
+            stmt = select(self.model).where(tuple_(*cols).in_(tuples))
+
+        # stmt = stmt.options(*self._build_load_options(load_relations))
+        rows = await self.session.execute(stmt)
+        return list(rows.scalars().all())
 
     async def create(
         self,
