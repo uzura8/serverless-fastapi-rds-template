@@ -1,8 +1,8 @@
 # app/repositories/tag.py
-from sqlalchemy import select, or_, func, literal
+from sqlalchemy import select, literal, or_, and_, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
-from app.models import TagModel
+from sqlalchemy.orm import aliased, with_expression
+from app.models import TagModel, ItemTagModel, PlanningItemModel
 from app.schemas.common.pagination import Order
 from app.schemas.common.planning import PlanningCode
 from app.schemas.item import SortKey
@@ -24,6 +24,7 @@ class TagRepository(BaseRepository[TagModel]):
         planning_code: PlanningCode | None = None,
         planning_month_from: str | None = None,
         planning_month_to: str | None = None,
+        with_detail: bool = False,
     ):
         t = aliased(TagModel)
         q = select(t)
@@ -37,9 +38,33 @@ class TagRepository(BaseRepository[TagModel]):
         # planningMonthFrom/To は「併用不可」なので、ここでは無視しておく前提
         # ----------------------------
         if planning_code:
+            # --- planningCode が期間内、または期間未指定(from/to 両方NULL) を含める ---
             t_start = func.coalesce(t.planning_code_from, literal("00000000"))
             t_end = func.coalesce(t.planning_code_to, literal("99999999"))
             q = q.where(t_start <= planning_code).where(t_end >= planning_code)
+
+            if with_detail:
+                # --- itemCount を詰める（item_tag の件数）---
+                # 相関サブクエリ：ページ内のタグ数ぶんだけ count を引く（index(tag_id, id) が効く想定）
+                # itemCount: planning_item(planning_code) に含まれる item_code のみ count
+                it = ItemTagModel
+                pi = PlanningItemModel
+
+                item_count_expr = (
+                    select(func.count(it.id))
+                    .select_from(it)
+                    .join(
+                        pi,
+                        and_(
+                            pi.planning_code == planning_code,
+                            pi.item_code == it.item_code,
+                        ),
+                    )
+                    .where(it.tag_id == t.id)
+                    .correlate(t)
+                    .scalar_subquery()
+                )
+                q = q.options(with_expression(t.item_count, item_count_expr))
 
         else:
             if planning_month_from or planning_month_to:

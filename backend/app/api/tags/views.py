@@ -7,6 +7,9 @@ from app.api.dependencies.pagination import CustomParams, CustomPage, CustomPage
 from app.schemas.tag import TagSchema, SortKey
 from app.schemas.common.pagination import Order
 from app.schemas.common.planning import PlanningCode
+from app.schemas.common.query import with_detail_flag_dep
+
+
 from .schemas import (
     # GetTagsResponse,
     GetTagResponse,
@@ -34,7 +37,12 @@ router = APIRouter(prefix='/tags', route_class=LoggingRoute)
 PLANNING_MONTH_PATTERN = r"^20\d{2}(0[1-9]|1[0-2])$"  # YYYYmm
 
 
-@router.get('', response_model=CustomPage[TagSchema], summary="タグ一覧取得")
+@router.get(
+    '',
+    response_model=CustomPage[TagSchema],
+    response_model_exclude_none=True,  # None の項目は返さない
+    summary="タグ一覧取得",
+)
 async def get_tags(
     use_case: Annotated[
         ListTags, Depends(get_list_tags_use_case)
@@ -78,6 +86,9 @@ async def get_tags(
         description="企画月To（YYYYmm）",
         examples=["202511"],
     ),
+    with_detail: bool = with_detail_flag_dep(
+        description="1 の時は紐づく item_tag 件数を含める。planningCode 指定時のみ有効。",
+    ),
 ) -> CustomPageT[TagSchema]:
     # 併用不可（負荷対策）：planningCode と planningMonthFrom/To は同時に使わせない
     if planning_code and (planning_month_from or planning_month_to):
@@ -109,7 +120,7 @@ async def get_tags(
         planning_code=planning_code,
         planning_month_from=(None if planning_code else planning_month_from),
         planning_month_to=(None if planning_code else planning_month_to),
-
+        with_detail=with_detail,
     )
 
 

@@ -29,6 +29,7 @@ class ListTags:
         planning_code: PlanningCode | None = None,
         planning_month_from: str | None = None,
         planning_month_to: str | None = None,
+        with_detail: bool = False,
     ):
         q = self.repo.build_list_query(
             sort=sort,
@@ -37,6 +38,7 @@ class ListTags:
             planning_code=planning_code,
             planning_month_from=planning_month_from,
             planning_month_to=planning_month_to,
+            with_detail=with_detail,
         )
         return await apaginate(self.session, q, params=params)
 

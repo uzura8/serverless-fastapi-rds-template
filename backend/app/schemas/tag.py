@@ -37,6 +37,12 @@ class TagBaseSchema(BaseSchema):
         description="カテゴリメニューに表示するか",
         json_schema_extra={"example": True},
     )
+    item_count: int | None = Field(
+        default=None,
+        alias="itemCount",
+        description="このタグに紐づく item_tag の件数",
+        examples=[12],
+    )
 
     @model_validator(mode="after")
     def validate_planning_code_range(self):

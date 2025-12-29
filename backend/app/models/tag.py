@@ -8,7 +8,7 @@ from sqlalchemy import (
     CheckConstraint,
     text,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, query_expression
 from app.db.base import Base
 from app.db.types import BIGINT_UNSIGNED
 from app.models.mixins.timestamps import TimestampMixin
@@ -58,6 +58,8 @@ class TagModel(TimestampMixin, Base):
         server_default=text("0"),  # 既存行を壊さない用（migrationで後で外してもOK）
         comment="カテゴリメニュー表示対象",
     )
+
+    item_count: Mapped[int] = query_expression()  # クエリで埋める用（カラムではない）
 
     # --- relationships ---
     item_tags: Mapped[list["ItemTagModel"]] = relationship(
