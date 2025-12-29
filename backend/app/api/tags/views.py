@@ -7,6 +7,7 @@ from app.api.dependencies.pagination import CustomParams, CustomPage, CustomPage
 from app.schemas.tag import TagSchema, SortKey
 from app.schemas.common.pagination import Order
 from app.schemas.common.planning import PlanningCode
+from app.schemas.common.item import ItemCode
 from app.schemas.common.query import with_detail_flag_dep
 
 
@@ -62,6 +63,12 @@ async def get_tags(
         description="タグ名の部分一致",
         max_length=50,
     ),
+    item_code: ItemCode | None = Query(
+        None,
+        alias="itemCode",
+        description="商品コード",
+        examples=["03220517"],
+    ),
     planning_code: PlanningCode | None = Query(
         None,
         alias="planningCode",
@@ -90,6 +97,13 @@ async def get_tags(
         description="1 の時は紐づく item_tag 件数を含める。planningCode 指定時のみ有効。",
     ),
 ) -> CustomPageT[TagSchema]:
+    # # withDetail 指定時は planningCode 必須
+    # if with_detail and not planning_code:
+    #     raise UnprocessableEntity(
+    #         "withDetail=1 requires planningCode",
+    #         details={"withDetail": 1, "planningCode": None},
+    #     )
+
     # 併用不可（負荷対策）：planningCode と planningMonthFrom/To は同時に使わせない
     if planning_code and (planning_month_from or planning_month_to):
         raise UnprocessableEntity(
@@ -117,6 +131,7 @@ async def get_tags(
         sort=sort,
         order=order,
         name=name,
+        item_code=item_code,
         planning_code=planning_code,
         planning_month_from=(None if planning_code else planning_month_from),
         planning_month_to=(None if planning_code else planning_month_to),

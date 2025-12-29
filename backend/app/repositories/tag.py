@@ -5,6 +5,7 @@ from sqlalchemy.orm import aliased, with_expression
 from app.models import TagModel, ItemTagModel, PlanningItemModel
 from app.schemas.common.pagination import Order
 from app.schemas.common.planning import PlanningCode
+from app.schemas.common.item import ItemCode
 from app.schemas.item import SortKey
 from .base import BaseRepository
 
@@ -21,13 +22,26 @@ class TagRepository(BaseRepository[TagModel]):
         sort: SortKey | None = None,
         order: Order = "asc",
         name: str | None = None,
+        item_code: ItemCode | None = None,
         planning_code: PlanningCode | None = None,
         planning_month_from: str | None = None,
         planning_month_to: str | None = None,
         with_detail: bool = False,
     ):
         t = aliased(TagModel)
-        q = select(t)
+
+        if item_code:
+            itf = aliased(ItemTagModel)
+            q = (
+                select(t)
+                .select_from(itf)
+                .join(t, itf.tag_id == t.id)
+                .where(itf.item_code == item_code)
+            )
+            # 将来 join が増えても安全にする（基本は不要だが保険）
+            q = q.distinct(t.id)
+        else:
+            q = select(t)
 
         # name 部分一致（あいまい検索）
         if name:
