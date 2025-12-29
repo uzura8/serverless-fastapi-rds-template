@@ -6,8 +6,9 @@ from app.routes import LoggingRoute
 from app.api.dependencies.pagination import CustomParams, CustomPage, CustomPageT
 from app.schemas.tag import TagSchema, SortKey
 from app.schemas.common.pagination import Order
+from app.schemas.common.planning import PlanningCode
 from .schemas import (
-    GetTagsResponse,
+    # GetTagsResponse,
     GetTagResponse,
     PostTagRequest,
     PostTagResponse,
@@ -53,6 +54,12 @@ async def get_tags(
         description="タグ名の部分一致",
         max_length=50,
     ),
+    planning_code: PlanningCode | None = Query(
+        None,
+        alias="planningCode",
+        description="企画回（YYYYMMNN, NN=10〜50）",
+        examples=["20250910"],
+    ),
     planning_month_from: str | None = Query(
         None,
         alias="planningMonthFrom",
@@ -72,6 +79,18 @@ async def get_tags(
         examples=["202511"],
     ),
 ) -> CustomPageT[TagSchema]:
+    # 併用不可（負荷対策）：planningCode と planningMonthFrom/To は同時に使わせない
+    if planning_code and (planning_month_from or planning_month_to):
+        raise UnprocessableEntity(
+            "planningCode cannot be used with planningMonthFrom/planningMonthTo",
+            details={
+                "planningCode": planning_code,
+                "planningMonthFrom": planning_month_from,
+                "planningMonthTo": planning_month_to,
+            },
+        )
+
+    # 月レンジの整合性チェック（planningCode が無いときだけ）
     if planning_month_from and planning_month_to and planning_month_from > planning_month_to:
         raise UnprocessableEntity(
             "planningMonthFrom must be <= planningMonthTo",
@@ -87,8 +106,10 @@ async def get_tags(
         sort=sort,
         order=order,
         name=name,
-        planning_month_from=planning_month_from,
-        planning_month_to=planning_month_to,
+        planning_code=planning_code,
+        planning_month_from=(None if planning_code else planning_month_from),
+        planning_month_to=(None if planning_code else planning_month_to),
+
     )
 
 
@@ -100,8 +121,14 @@ async def get_tags(
 async def get_tag(
     use_case: Annotated[GetTag, Depends(get_get_tag_use_case)],
     tag_id: int = Path(..., description="タグID"),
+    planning_code: PlanningCode | None = Query(
+        None,
+        alias="planningCode",
+        description="企画回（YYYYMMNN）",
+        examples=["20250910"],
+    ),
 ) -> GetTagResponse:
-    tag = await use_case.execute(tag_id=tag_id)
+    tag = await use_case.execute(tag_id=tag_id, planning_code=planning_code)
     return GetTagResponse.model_validate(tag)
 
 

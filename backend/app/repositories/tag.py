@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from app.models import TagModel
 from app.schemas.common.pagination import Order
+from app.schemas.common.planning import PlanningCode
 from app.schemas.item import SortKey
 from .base import BaseRepository
 
@@ -20,6 +21,7 @@ class TagRepository(BaseRepository[TagModel]):
         sort: SortKey | None = None,
         order: Order = "asc",
         name: str | None = None,
+        planning_code: PlanningCode | None = None,
         planning_month_from: str | None = None,
         planning_month_to: str | None = None,
     ):
@@ -30,25 +32,36 @@ class TagRepository(BaseRepository[TagModel]):
         if name:
             q = q.where(t.name.contains(name, autoescape=True))
 
-        if planning_month_from or planning_month_to:
-            # 企画期間が指定されているタグのみ
-            q = q.where(or_(
-                t.planning_code_from.is_not(None),
-                t.planning_code_to.is_not(None)
-            ))
-
-            # 月→企画回境界（8桁）
-            m_from = str(planning_month_from) + "10"
-            q_start = (m_from) if planning_month_from else "00000000"
-            m_to = str(planning_month_to) + "50"
-            q_end = (m_to) if planning_month_to else "99999999"
-
-            # タグの期間（片方欠けても扱える）
+        # ----------------------------
+        # planningCode 指定時：期間内 or 期間未指定(from/to 両方NULL) を取得
+        # planningMonthFrom/To は「併用不可」なので、ここでは無視しておく前提
+        # ----------------------------
+        if planning_code:
             t_start = func.coalesce(t.planning_code_from, literal("00000000"))
             t_end = func.coalesce(t.planning_code_to, literal("99999999"))
+            q = q.where(t_start <= planning_code).where(t_end >= planning_code)
 
-            # オーバーラップ判定
-            q = q.where(t_start <= q_end).where(t_end >= q_start)
+        else:
+            if planning_month_from or planning_month_to:
+                # 企画期間が指定されているタグのみ
+                q = q.where(or_(
+                    t.planning_code_from.is_not(None),
+                    t.planning_code_to.is_not(None)
+                ))
+
+                # 月→企画回境界（8桁）
+                m_from = str(planning_month_from) + "10"
+                q_start = (m_from) if planning_month_from else "00000000"
+                m_to = str(planning_month_to) + "50"
+                q_end = (m_to) if planning_month_to else "99999999"
+
+                # タグの期間（片方欠けても扱える）
+                t_start = func.coalesce(
+                    t.planning_code_from, literal("00000000"))
+                t_end = func.coalesce(t.planning_code_to, literal("99999999"))
+
+                # オーバーラップ判定
+                q = q.where(t_start <= q_end).where(t_end >= q_start)
 
         sort = sort or "name"
         is_desc = (order == "desc")
