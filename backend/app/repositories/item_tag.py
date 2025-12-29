@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Literal
-from sqlalchemy import select, delete, asc, desc, exists, literal
+from sqlalchemy import select, delete, asc, desc
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AlreadyExists, NotFound

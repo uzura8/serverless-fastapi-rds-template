@@ -13,7 +13,9 @@ from app.schemas.item_tag import (
     BatchCreateItemTagsByTagSchema,
     BatchDeleteItemTagsByTagSchema,
 )
-from app.repositories import ItemTagRepository, ItemRepository
+from app.repositories import ItemTagRepository, ItemRepository, TagRepository
+from .._helpers import get_tag_or_404
+from .._validators import assert_tag_planning_code_in_range
 
 
 class ListTagItems:
@@ -21,9 +23,15 @@ class ListTagItems:
     GET /tags/{tagId}/items
     """
 
-    def __init__(self, session: AsyncSession, repo: ItemTagRepository) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        repo: ItemTagRepository,
+        tag_repo: TagRepository,
+    ) -> None:
         self.session = session
         self.repo = repo
+        self.tag_repo = tag_repo
 
     async def execute(
         self,
@@ -34,6 +42,14 @@ class ListTagItems:
         cursor_id: int | None,
         planning_code: PlanningCode | None = None,
     ) -> tuple[list[ItemModel], str | None]:
+        tag = await get_tag_or_404(self.tag_repo, tag_id)
+        if planning_code:
+            assert_tag_planning_code_in_range(
+                tag,
+                planning_code,
+                message="planningCode is out of tag planning code range",
+            )
+
         return await self.repo.list_items_by_tag_cursor(
             tag_id=tag_id,
             limit=count,
@@ -48,11 +64,14 @@ class CreateItemTag:
         self,
         session: AsyncSession = Depends(get_session),
         repo: ItemTagRepository = Depends(ItemTagRepository),
+        tag_repo: TagRepository = Depends(TagRepository),
     ) -> None:
         self.session = session
         self.repo = repo
+        self.tag_repo = tag_repo
 
     async def execute(self, tag_id: int, data: CreateItemTagByTagSchema) -> ItemTagModel:
+        await get_tag_or_404(self.tag_repo, tag_id)
         return await self.repo.create_one(item_code=data.item_code, tag_id=tag_id)
 
 
@@ -61,11 +80,14 @@ class DeleteItemTag:
         self,
         session: AsyncSession = Depends(get_session),
         repo: ItemTagRepository = Depends(ItemTagRepository),
+        tag_repo: TagRepository = Depends(TagRepository),
     ) -> None:
         self.session = session
         self.repo = repo
+        self.tag_repo = tag_repo
 
     async def execute(self, tag_id: int, item_code: str) -> None:
+        await get_tag_or_404(self.tag_repo, tag_id)
         deleted = await self.repo.delete_by_unique(item_code=item_code, tag_id=tag_id)
         if not deleted:
             raise NotFound("Tag not found")
@@ -77,10 +99,12 @@ class CreateItemTagsBatch:
         self,
         session: AsyncSession = Depends(get_session),
         repo: ItemTagRepository = Depends(ItemTagRepository),
+        tag_repo: TagRepository = Depends(TagRepository),
         item_repo: ItemRepository = Depends(ItemRepository),
     ) -> None:
         self.session = session
         self.repo = repo
+        self.tag_repo = tag_repo
         self.item_repo = item_repo
 
     async def execute(
@@ -88,8 +112,9 @@ class CreateItemTagsBatch:
         tag_id: int,
         data: BatchCreateItemTagsByTagSchema,
     ) -> tuple[list[ItemTagModel], list[str]]:
-        codes = data.to_item_codes(unique=True)
+        await get_tag_or_404(self.tag_repo, tag_id)
 
+        codes = data.to_item_codes(unique=True)
         # Check items exist
         existing_item_codes = await self.item_repo.get_existing_values("code", codes)
         missing = [c for c in codes if c not in existing_item_codes]
@@ -112,17 +137,20 @@ class DeleteItemTagsBatch:
         self,
         session: AsyncSession = Depends(get_session),
         repo: ItemTagRepository = Depends(ItemTagRepository),
+        tag_repo: TagRepository = Depends(TagRepository),
     ) -> None:
         self.session = session
         self.repo = repo
+        self.tag_repo = tag_repo
 
     async def execute(
         self,
         tag_id: int,
         data: BatchDeleteItemTagsByTagSchema,
     ) -> tuple[list[ItemTagModel], list[str]]:
-        codes = data.to_item_codes(unique=True)
+        await get_tag_or_404(self.tag_repo, tag_id)
 
+        codes = data.to_item_codes(unique=True)
         deleted, skipped = await self.repo.delete_many(
             item_codes=codes,
             tag_id=tag_id,
