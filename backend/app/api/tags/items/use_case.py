@@ -7,6 +7,7 @@ from app.db.session import get_session
 from app.core.errors import NotFound
 from app.models import ItemModel, ItemTagModel
 from app.schemas.common.pagination import Order
+from app.schemas.common.planning import PlanningCode
 from app.schemas.item_tag import (
     CreateItemTagByTagSchema,
     BatchCreateItemTagsByTagSchema,
@@ -31,12 +32,14 @@ class ListTagItems:
         count: int = 20,
         order: Order = "asc",
         cursor_id: int | None,
+        planning_code: PlanningCode | None = None,
     ) -> tuple[list[ItemModel], str | None]:
         return await self.repo.list_items_by_tag_cursor(
             tag_id=tag_id,
             limit=count,
             order=order,
             cursor_id=cursor_id,
+            planning_code=planning_code,
         )
 
 

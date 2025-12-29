@@ -57,6 +57,7 @@ async def list_tag_items(
         count=query.count,
         order=query.order,
         cursor_id=cursor_id,
+        planning_code=query.planning_code,
     )
 
     return GetTagItemsResponse(

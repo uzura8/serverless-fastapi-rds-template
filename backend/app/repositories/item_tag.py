@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from typing import Literal
-from sqlalchemy import select, delete, asc, desc
+from sqlalchemy import select, delete, asc, desc, exists, literal
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AlreadyExists, NotFound
-from app.models import ItemTagModel, ItemModel
+from app.models import ItemTagModel, ItemModel, PlanningItemModel
 from app.schemas.common.item import ItemCode
 from app.schemas.common.pagination import Order
+from app.schemas.common.planning import PlanningCode
 from .base import BaseRepository
 
 
@@ -27,6 +28,7 @@ class ItemTagRepository(BaseRepository[ItemTagModel]):
         limit: int,
         order: Order = "asc",
         cursor_id: int | None = None,
+        planning_code: PlanningCode | None = None,
     ) -> tuple[list[ItemModel], str | None]:
         """
         tag_id に紐づく Item 一覧を item_tag.id でカーソル取得する。
@@ -34,14 +36,48 @@ class ItemTagRepository(BaseRepository[ItemTagModel]):
         - order="asc": id ASC, cursorは id > cursor_id
         - order="desc": id DESC, cursorは id < cursor_id
         - 次ページ判定のため limit+1 件取得し、次カーソルは「このページの最後の item_tag.id」
+        - planning_code が指定されたら planning_item(planning_code=...) に存在する item のみに絞る
         """
         it = ItemTagModel
 
-        stmt = (
-            select(ItemModel, it.id)
-            .join(it, it.item_code == ItemModel.code)
-            .where(it.tag_id == tag_id)
-        )
+        # 1) exists を使って絞る方式
+        # stmt = (
+        #     select(ItemModel, it.id)
+        #     .join(it, it.item_code == ItemModel.code)
+        #     .where(it.tag_id == tag_id)
+        # )
+
+        # if planning_code:
+        #     pi = PlanningItemModel
+        #     stmt = stmt.where(
+        #         exists(
+        #             select(literal(1))
+        #             .where(
+        #                 pi.planning_code == planning_code,
+        #                 pi.item_code == it.item_code,
+        #             )
+        #         )
+        #     )
+
+        # 2) FROM を PlanningItemModel に変更して絞る方式
+        if planning_code:
+            pi = PlanningItemModel
+            stmt = (
+                select(ItemModel, it.id)
+                .select_from(pi)
+                .join(it, it.item_code == pi.item_code)
+                .join(ItemModel, ItemModel.code == it.item_code)
+                .where(
+                    pi.planning_code == planning_code,
+                    it.tag_id == tag_id,
+                )
+            )
+        else:
+            stmt = (
+                select(ItemModel, it.id)
+                .join(it, it.item_code == ItemModel.code)
+                .where(it.tag_id == tag_id)
+            )
 
         if cursor_id is not None:
             stmt = stmt.where(it.id > cursor_id) if order == "asc" else stmt.where(

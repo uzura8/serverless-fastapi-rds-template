@@ -1,6 +1,7 @@
 # app/api/tags/items/schemas.py
 from __future__ import annotations
 
+from typing import Literal, Optional
 from pydantic import Field
 from app.schemas.base import BaseSchema
 from app.schemas.common.pagination import Order
@@ -12,6 +13,7 @@ from app.schemas.item_tag import (
     BatchDeleteItemTagsByTagSchema,
 )
 from app.schemas.item import ItemSchema
+from app.schemas.common.planning import PlanningCode
 
 
 class GetTagItemsQuery(BaseSchema):
@@ -22,6 +24,7 @@ class GetTagItemsQuery(BaseSchema):
     order: Order = Field(default="asc", description="並び順（id順）")
     page_token: str | None = Field(
         default=None, alias="pageToken", description="追加読み込み用トークン")
+    planning_code: PlanningCode | None = None
 
 
 class GetTagItemsResponse(BaseSchema):
