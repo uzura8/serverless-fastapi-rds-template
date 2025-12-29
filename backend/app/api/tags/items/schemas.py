@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Literal, Optional
 from pydantic import Field
 from app.schemas.base import BaseSchema
+from app.schemas.common.response import CursorListResponse
 from app.schemas.common.pagination import Order
 from app.schemas.common.item import ItemCode
 from app.schemas.item_tag import (
@@ -13,6 +14,7 @@ from app.schemas.item_tag import (
     BatchDeleteItemTagsByTagSchema,
 )
 from app.schemas.item import ItemSchema
+from app.schemas.tag import TagSchema
 from app.schemas.common.planning import PlanningCode
 
 
@@ -27,9 +29,14 @@ class GetTagItemsQuery(BaseSchema):
     planning_code: PlanningCode | None = None
 
 
-class GetTagItemsResponse(BaseSchema):
-    items: list[ItemSchema]
-    page_token: str | None = Field(default=None, alias="pageToken")
+class GetTagItemsMeta(BaseSchema):
+    tag: TagSchema | None = Field(
+        default=None, description="withDetail=1 のときだけ返す")
+
+
+class GetTagItemsResponse(CursorListResponse[ItemSchema, GetTagItemsMeta]):
+    # meta は常に {} を返したいなら default_factory
+    meta: GetTagItemsMeta = Field(default_factory=GetTagItemsMeta)
 
 
 class PostItemTagRequest(CreateItemTagByTagSchema):

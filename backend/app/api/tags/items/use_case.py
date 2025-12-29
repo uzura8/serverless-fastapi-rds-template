@@ -5,7 +5,7 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_session
 from app.core.errors import NotFound
-from app.models import ItemModel, ItemTagModel
+from app.models import ItemModel, ItemTagModel, TagModel
 from app.schemas.common.pagination import Order
 from app.schemas.common.planning import PlanningCode
 from app.schemas.item_tag import (
@@ -41,8 +41,9 @@ class ListTagItems:
         order: Order = "asc",
         cursor_id: int | None,
         planning_code: PlanningCode | None = None,
-    ) -> tuple[list[ItemModel], str | None]:
+    ) -> tuple[TagModel, list[ItemModel], str | None]:
         tag = await get_tag_or_404(self.tag_repo, tag_id)
+
         if planning_code:
             assert_tag_planning_code_in_range(
                 tag,
@@ -50,13 +51,14 @@ class ListTagItems:
                 message="planningCode is out of tag planning code range",
             )
 
-        return await self.repo.list_items_by_tag_cursor(
+        items, next_id = await self.repo.list_items_by_tag_cursor(
             tag_id=tag_id,
             limit=count,
             order=order,
             cursor_id=cursor_id,
             planning_code=planning_code,
         )
+        return tag, items, next_id
 
 
 class CreateItemTag:

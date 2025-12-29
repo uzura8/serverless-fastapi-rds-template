@@ -4,7 +4,9 @@ from fastapi import APIRouter, Depends, Path, status
 from app.routes import LoggingRoute
 from app.core.pagination.page_token import encode_page_token, decode_page_token
 from app.schemas.common.item import ItemCode
+from app.schemas.common.query import with_detail_flag_dep
 from app.schemas.item import ItemSchema
+from app.schemas.tag import TagSchema
 from .schemas import (
     ItemTagSchema,
     GetTagItemsQuery,
@@ -15,6 +17,7 @@ from .schemas import (
     PostItemTagsBatchResponse,
     PostItemTagsBatchDeleteRequest,
     PostItemTagsBatchDeleteResponse,
+    GetTagItemsMeta,
 )
 from .use_case import (
     ListTagItems,
@@ -42,6 +45,7 @@ ITEM_CODE_PATTERN = r"^\d{8}$"
     "",
     response_model=GetTagItemsResponse,
     status_code=status.HTTP_200_OK,
+    response_model_exclude_none=True,  # None の項目は返さない
     summary="タグごと商品一覧",
 )
 async def list_tag_items(
@@ -49,10 +53,13 @@ async def list_tag_items(
         get_list_tag_items_use_case)] = None,
     tag_id: int = Path(..., description="タグID"),
     query: Annotated[GetTagItemsQuery, Depends()] = None,
+    with_detail: bool = with_detail_flag_dep(
+        description="1 のとき親情報を meta に含める",
+    ),
 ) -> GetTagItemsResponse:
     cursor_id = decode_page_token(
         query.page_token) if query.page_token else None
-    models, next_id = await use_case.execute(
+    tag, models, next_id = await use_case.execute(
         tag_id=tag_id,
         count=query.count,
         order=query.order,
@@ -63,6 +70,9 @@ async def list_tag_items(
     return GetTagItemsResponse(
         items=[ItemSchema.model_validate(m) for m in models],
         pageToken=(encode_page_token(next_id) if next_id else None),
+        meta=GetTagItemsMeta(
+            tag=(TagSchema.model_validate(tag) if with_detail else None)
+        ),
     )
 
 
