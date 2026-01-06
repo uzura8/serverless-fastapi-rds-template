@@ -1,8 +1,10 @@
 # app/api/tags/items/views.py
 from typing import Annotated
 from fastapi import APIRouter, Depends, Path, status
-from app.routes import LoggingRoute
+from app.api.deps.auth import get_current_user
+from app.core.auth.models import AuthUser
 from app.core.pagination.page_token import encode_page_token, decode_page_token
+from app.routes import LoggingRoute
 from app.schemas.common.item import ItemCode
 from app.schemas.common.query import with_detail_flag_dep
 from app.schemas.item import ItemSchema
@@ -83,6 +85,7 @@ async def list_tag_items(
     summary="タグ・商品紐付け作成（1件）",
 )
 async def create_item_tag(
+    user: Annotated[AuthUser, Depends(get_current_user)],
     tag_id: int,
     data: PostItemTagRequest,
     use_case: Annotated[CreateItemTag, Depends(get_create_item_tag_use_case)],
@@ -100,6 +103,7 @@ async def create_item_tag(
     summary="タグ・商品紐付け削除（1件）",
 )
 async def delete_item_tag(
+    user: Annotated[AuthUser, Depends(get_current_user)],
     use_case: Annotated[DeleteItemTag, Depends(get_delete_item_tag_use_case)],
     tag_id: int,
     itemCode: ItemCode = Path(..., description="商品コード（8桁数字）",
@@ -120,6 +124,7 @@ async def delete_item_tag(
     summary="タグ・商品紐付け作成（複数）",
 )
 async def create_item_tags_batch(
+    user: Annotated[AuthUser, Depends(get_current_user)],
     use_case: Annotated[CreateItemTagsBatch, Depends(get_create_item_tags_batch_use_case)],
     tag_id: int,
     data: PostItemTagsBatchRequest,
@@ -141,6 +146,7 @@ async def create_item_tags_batch(
     summary="タグ・商品紐付け削除（複数）",
 )
 async def delete_item_tags_batch(
+    user: Annotated[AuthUser, Depends(get_current_user)],
     tag_id: int,
     data: PostItemTagsBatchDeleteRequest,
     use_case: Annotated[DeleteItemTagsBatch, Depends(get_delete_item_tags_batch_use_case)],

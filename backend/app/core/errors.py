@@ -20,6 +20,18 @@ class NotFound(AppError):
     message = "Not Found"
 
 
+# app/core/errors.py に追加
+
+class Unauthorized(AppError):
+    status_code = 401
+    message = "Unauthorized"
+
+
+class Forbidden(AppError):
+    status_code = 403
+    message = "Forbidden"
+
+
 class AlreadyExists(AppError):
     status_code = 409
     message = "Resource already exists"
@@ -58,10 +70,21 @@ class DatabaseError(AppError):
     message = "Database error"
 
 
+class ServiceUnavailable(AppError):
+    status_code = 503
+    message = "Service Unavailable"
+
+
 __all__ = [
     "AppError",
     "NotFound",
+    "Unauthorized",
+    "Forbidden",
     "AlreadyExists",
+    "BadRequest",
     "ConstraintViolation",
     "DatabaseError",
+    "InvalidPageToken",
+    "UnprocessableEntity",
+    "ServiceUnavailable",
 ]

@@ -97,6 +97,7 @@ provider:
     APP_ROOT: /${self:custom.customDomain.basePath}
     CORS_ACCEPT_ORIGINS: ${file(${self:custom.stageConfigFileName}):corsAcceptOrigins}
     LOG_LEVEL: ${file(${self:custom.stageConfigFileName}):logLevel}
+    GOOGLE_APPLICATION_CREDENTIALS: ./config/stages/firebase-admin-credentials-${self:provider.stage}.json
     MYSQL_HOST: ${file(${self:custom.stageConfigFileName}):db.host}
     MYSQL_PORT: ${file(${self:custom.stageConfigFileName}):db.port}
     MYSQL_USER: ${file(${self:custom.stageConfigFileName}):db.user}

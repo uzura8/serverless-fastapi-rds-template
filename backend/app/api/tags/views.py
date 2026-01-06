@@ -1,9 +1,11 @@
 # app/api/tags/views.py
 from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, Query, Path, status
+from app.core.auth.models import AuthUser
 from app.core.errors import UnprocessableEntity
 from app.routes import LoggingRoute
 from app.api.dependencies.pagination import CustomParams, CustomPage, CustomPageT
+from app.api.deps.auth import get_current_user
 from app.schemas.tag import TagSchema, SortKey
 from app.schemas.common.pagination import Order
 from app.schemas.common.planning import PlanningCode
@@ -165,6 +167,7 @@ async def get_tag(
     summary="タグ作成",
 )
 async def create_tag(
+    user: Annotated[AuthUser, Depends(get_current_user)],
     use_case: Annotated[CreateTag, Depends(get_create_tag_use_case)],
     data: PostTagRequest,
 ) -> PostTagResponse:
@@ -175,6 +178,7 @@ async def create_tag(
 
 @router.put('/{tag_id}', response_model=PutTagResponse)
 async def update_tag(
+    user: Annotated[AuthUser, Depends(get_current_user)],
     tag_id: int,
     data: PutTagRequest,
     use_case: Annotated[
@@ -191,6 +195,7 @@ async def update_tag(
     summary="タグ削除",
 )
 async def delete_tag(
+    user: Annotated[AuthUser, Depends(get_current_user)],
     use_case: Annotated[DeleteTag, Depends(get_delete_tag_use_case)],
     tag_id: int = Path(..., description="タグID"),
 ) -> None:
