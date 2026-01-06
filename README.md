@@ -14,10 +14,10 @@ Requirements:
 
 - common
   - aws-cli >= 2.27.X
-  - Terraform >= 1.13.X
+  - Terraform >= 1.14.X
 - serverless
-  - nodeJS >= 22.X
-  - Python >= 3.13.X
+  - NodeJS >= 24.X
+  - Python >= 3.14.X
 
 #### Install Terraform
 
@@ -25,8 +25,8 @@ Install terraform on mac
 
 ```bash
 brew install tfenv
-tfenv install 1.13.2
-tfenv use 1.13.2
+tfenv install 1.14.3
+tfenv use 1.14.3
 ```
 
 #### Install Poetry
