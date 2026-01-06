@@ -2,17 +2,14 @@
 import { defineComponent } from 'vue'
 
 export default defineComponent({
-  components: {
-  },
+  components: {},
 
   setup() {
-    return {
-    }
-  }
+    return {}
+  },
 })
 </script>
 
 <template>
-  <div>
-  </div>
+  <div></div>
 </template>

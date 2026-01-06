@@ -32,7 +32,7 @@ export default defineComponent({
     const totalPages = computed(() => {
       const byCalc = Math.max(
         1,
-        Math.ceil(Number(props.total ?? 0) / Math.max(1, Number(props.count ?? 1))),
+        Math.ceil(Number(props.total ?? 0) / Math.max(1, Number(props.count ?? 1)))
       )
       const p = props.pages
       const byProps = p != null && Number.isFinite(p) && p > 0 ? Number(p) : 0

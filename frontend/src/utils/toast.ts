@@ -26,6 +26,6 @@ export function notify(msg: string, type = 'default', duration = 3000): void {
     hideProgressBar: true,
     type: toastType,
     theme: 'colored',
-    transition: toast.TRANSITIONS.SLIDE
+    transition: toast.TRANSITIONS.SLIDE,
   } as ToastOptions)
 }

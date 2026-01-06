@@ -2,7 +2,7 @@ import type { LocationQueryValue } from 'vue-router'
 
 export function queryToInt(
   q: LocationQueryValue | LocationQueryValue[] | undefined,
-  fallback = 1,
+  fallback = 1
 ): number {
   const v = Array.isArray(q) ? q[0] : q
   const n = Number(v)
@@ -11,7 +11,7 @@ export function queryToInt(
 
 export function queryToStr(
   q: LocationQueryValue | LocationQueryValue[] | undefined,
-  fallback = '',
+  fallback = ''
 ): string {
   const v = Array.isArray(q) ? q[0] : q
   return typeof v === 'string' ? v : fallback

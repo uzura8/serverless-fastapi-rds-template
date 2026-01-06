@@ -59,6 +59,6 @@ export const useUserStore = defineStore('user', () => {
     setUser,
     setIdTokenResult,
     reset,
-    upsertIdTokenResult
+    upsertIdTokenResult,
   }
 })

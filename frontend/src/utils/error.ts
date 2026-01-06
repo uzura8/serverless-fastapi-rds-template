@@ -26,7 +26,7 @@ export function handleError(
     const apiError = error as AxiosError
     if (!apiError.response) {
       EventBus.setError({
-        errorCode: 'NETWORK_ERROR'
+        errorCode: 'NETWORK_ERROR',
       })
       return ''
     }
@@ -36,7 +36,7 @@ export function handleError(
 
     if (status === 401) {
       EventBus.setError({
-        errorCode: 'UNAUTHORIZED'
+        errorCode: 'UNAUTHORIZED',
       })
       return ''
     } else if (status === 429) {
@@ -74,7 +74,7 @@ export function getAuthErrorMessage(error: any, method: string): string {
     'sendVerifyMail',
     'changePassword',
     'changeEmail',
-    'reauthenticate'
+    'reauthenticate',
   ]
   if (!method || !allowedMethods.includes(method)) {
     method = 'authProcessFailed'

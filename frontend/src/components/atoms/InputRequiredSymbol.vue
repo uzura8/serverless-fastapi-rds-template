@@ -5,9 +5,9 @@ export default defineComponent({
   props: {
     isUsedInLabel: {
       type: Boolean,
-      default: true
-    }
-  }
+      default: true,
+    },
+  },
 })
 </script>
 

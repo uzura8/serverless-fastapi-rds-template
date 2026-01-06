@@ -6,14 +6,14 @@ import trsJa from './translations/ja.json'
 const locale = window.navigator.language
 const messages = {
   en: trsEn,
-  ja: trsJa
+  ja: trsJa,
 }
 
 const i18nOptions: I18nOptions = {
   legacy: false,
   locale,
   fallbackLocale: 'en',
-  messages
+  messages,
 }
 const i18n = createI18n(i18nOptions)
 

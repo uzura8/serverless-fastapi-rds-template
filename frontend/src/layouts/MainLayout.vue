@@ -27,7 +27,7 @@ export default defineComponent({
 
     // グリッドの有無（2カラム時のみグリッド）
     const layoutGridClass = computed(() =>
-      hasAside.value ? 'lg:grid lg:grid-cols-12 h-full mx-auto' : 'h-full mx-auto',
+      hasAside.value ? 'lg:grid lg:grid-cols-12 h-full mx-auto' : 'h-full mx-auto'
     )
 
     // main カラムのクラス（1カラム時は全幅）
@@ -35,7 +35,7 @@ export default defineComponent({
       [
         hasAside.value ? 'lg:col-span-9 xl:col-span-10' : '',
         'w-full py-8 px-6 md:max-w-6xl md:mx-auto',
-      ].join(' '),
+      ].join(' ')
     )
 
     return { isGlobalLoading, layoutGridClass, mainColClass, hasAside }

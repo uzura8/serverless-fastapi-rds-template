@@ -1,12 +1,12 @@
-import type { Plan } from "@/types/User";
+import type { Plan } from '@/types/User'
 
 export interface CustomClaims {
-  [key: string]: any;
+  [key: string]: any
 }
 
 export interface VerifyTokenResponse {
-  uid: string;
-  customToken: string;
-  email: string;
-  emailVerified: boolean;
+  uid: string
+  customToken: string
+  email: string
+  emailVerified: boolean
 }

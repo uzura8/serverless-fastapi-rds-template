@@ -10,7 +10,7 @@ export function itemImageUrl(
   imageCode: string,
   sizeType = 'M', // M, S
   size = '220',
-  ext = 'jpg',
+  ext = 'jpg'
 ): string {
   const baseUrl = config.itemImage.url
   const fileName = `${sizeType}_${imageCode}.${ext}`
@@ -20,7 +20,7 @@ export function itemImageUrl(
 export function getAssetPath(sourcePath: string): string {
   const images: Record<string, { default: string }> = import.meta.glob(
     '/src/assets/img/**/*.{jpg,png,svg}', // ネストされたディレクトリのすべての画像を取得
-    { eager: true },
+    { eager: true }
   )
   const relPath = sourcePath.replace(/^\//, '')
   const asset = images[`/src/assets/${relPath}`]

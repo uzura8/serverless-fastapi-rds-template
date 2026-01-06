@@ -25,7 +25,7 @@ export const useGlobalLoaderStore = defineStore('globalLoader', () => {
   const updateLoading = (status: boolean, key = 'item'): void => {
     const loadingItem = {
       status: status,
-      key: key
+      key: key,
     }
 
     const isStart = loadingItems.value.length === 0 && status === true

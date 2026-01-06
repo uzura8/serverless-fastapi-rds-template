@@ -27,11 +27,11 @@ export function useToast() {
       hideProgressBar: true,
       type: toastType,
       theme: 'colored',
-      transition: toast.TRANSITIONS.SLIDE
+      transition: toast.TRANSITIONS.SLIDE,
     } as ToastOptions)
   }
 
   return {
-    notify
+    notify,
   }
 }

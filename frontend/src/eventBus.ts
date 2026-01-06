@@ -6,7 +6,7 @@ interface State {
 }
 
 const state: State = reactive({
-  error: null
+  error: null,
 })
 
 const setError = (error: ApiErrorResponseBody): void => {
@@ -20,5 +20,5 @@ const clearError = (): void => {
 export default {
   state: readonly(state),
   setError,
-  clearError
+  clearError,
 }

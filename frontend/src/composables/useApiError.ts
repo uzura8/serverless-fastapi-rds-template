@@ -41,6 +41,6 @@ export function useApiError() {
   }
 
   return {
-    handleApiError
+    handleApiError,
   }
 }

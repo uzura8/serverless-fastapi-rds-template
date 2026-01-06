@@ -20,8 +20,8 @@ app.use(head)
 app.use(Vue3Sanitize, {
   allowedTags: ['br', 'a'],
   allowedAttributes: {
-    a: ['class', 'href', 'target', 'rel', 'title']
-  }
+    a: ['class', 'href', 'target', 'rel', 'title'],
+  },
 })
 app.component('FontAwesomeIcon', FontAwesomeIcon)
 app.mount('#app')
