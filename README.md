@@ -266,7 +266,9 @@ vi src/config/config.json
 
 #### Deploy continually on pushed to git
 
-## Project Layout for App
+## Project Layout
+
+### For Backend
 
 ```bash
 app/
@@ -297,6 +299,32 @@ app/
 ├── middlewares.py      # Middleware for request processing
 ├── routes.py           # Common processing for API routes
 └── tests/              # Test cases
+```
+
+### For Frontend
+
+```bash
+src/
+├── main.ts             # App entry point (createApp / mount / global plugins)
+├── App.vue             # Root component
+├── router/             # Vue Router definitions (routes, guards, scroll behavior)
+├── views/              # Page components (route targets)
+├── layouts/            # Layout components used by pages (e.g. default/admin layouts)
+├── components/         # Reusable UI components (Atomic Design)
+│   ├── atoms/          # Smallest UI parts (Button, Input, Icon, etc.)
+│   ├── molecules/      # Composed small components (FormRow, SearchBox, etc.)
+│   └── organisms/      # Larger UI blocks (Header, Sidebar, complex forms, etc.)
+├── composables/        # Reusable Composition API logic (useXXX)
+├── stores/             # Pinia stores (state management)
+├── apis/               # API clients / endpoints wrappers (Axios, typed requests)
+├── types/              # TypeScript types and interfaces (DTO, domain types)
+├── configs/            # App configuration (env mapping, constants, feature flags)
+├── i18n/               # vue-i18n resources (messages, locale setup)
+├── assets/             # Static assets imported from code (images, styles, etc.)
+├── utils/              # Generic helpers (formatters, validators, small utilities)
+├── lib/                # Third-party wrappers / infrastructure modules (adapters)
+├── eventBus.ts         # Global event bus (cross-component events)
+└── fontawesome.ts      # FontAwesome setup (icon registration)
 ```
 
 ## DB Backup by MySQL Dump on Lambda
