@@ -1,9 +1,7 @@
 # app/api/tags/items/use_case.py
 from __future__ import annotations
 
-from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.session import get_session
 from app.core.errors import NotFound
 from app.models import ItemModel, ItemTagModel, TagModel
 from app.schemas.common.pagination import Order
