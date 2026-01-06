@@ -109,8 +109,8 @@ export default defineComponent({
     const normalItem = `${baseItem} text-gray-500 bg-white border-gray-300 hover:bg-gray-100 hover:text-gray-700 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white`
     const activeItem = `${baseItem} z-10 text-blue-600 border-blue-300 bg-blue-50 hover:bg-blue-100 hover:text-blue-700 dark:border-gray-700 dark:bg-gray-700 dark:text-white`
     const disabledItem = `${baseItem} text-gray-300 bg-gray-50 border-gray-200 cursor-not-allowed dark:bg-gray-800 dark:border-gray-700 dark:text-gray-600`
-    const edgeL = 'rounded-s-lg'
-    const edgeR = 'rounded-e-lg'
+    const edgeL = 'rounded-s-base'
+    const edgeR = 'rounded-e-base'
 
     // SP 用の簡易クラス
     const spBtn = 'px-3 py-2 border rounded-sm text-sm'

@@ -10,7 +10,7 @@ import MainHeaderUserDropdown from '@/components/molecules/MainHeaderUserDropdow
 
 export default defineComponent({
   components: {
-    MainHeaderUserDropdown
+    MainHeaderUserDropdown,
   },
 
   setup() {
@@ -81,9 +81,9 @@ export default defineComponent({
       email,
       signOut,
       isMenuOpen,
-      toggleHeaderMenuOpenStatus
+      toggleHeaderMenuOpenStatus,
     }
-  }
+  },
 })
 </script>
 
@@ -108,7 +108,7 @@ export default defineComponent({
           <RouterLink
             v-else
             to="/signin"
-            class="text-gray-900 hover:text-white border border-gray-800 hover:bg-gray-900 focus:ring-4 focus:outline-none focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center me-2 mb-2 dark:border-gray-600 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-600 dark:focus:ring-gray-800"
+            class="text-gray-900 hover:text-white border border-gray-800 hover:bg-gray-900 focus:ring-4 focus:outline-none focus:ring-gray-300 font-medium rounded-base text-sm px-5 py-2.5 text-center me-2 mb-2 dark:border-gray-600 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-600 dark:focus:ring-gray-800"
           >
             {{ $t('common.signIn') }}
           </RouterLink>
@@ -116,7 +116,7 @@ export default defineComponent({
             @click="toggleHeaderMenuOpenStatus"
             type="button"
             :class="{ open: isMenuOpen }"
-            class="inline-flex items-center p-2 ml-1 text-sm text-gray-500 rounded-lg lg:hidden hover:bg-gray-100 focus:outline-hidden focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
+            class="inline-flex items-center p-2 ml-1 text-sm text-gray-500 rounded-base lg:hidden hover:bg-gray-100 focus:outline-hidden focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
           >
             <span class="sr-only">Open main menu</span>
             <FontAwesomeIcon

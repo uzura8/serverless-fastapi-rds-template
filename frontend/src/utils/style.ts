@@ -7,7 +7,7 @@ export function buttonClass(
 ) {
   const classesDef = ['focus:outline-hidden', 'text-center', 'whitespace-nowrap']
   let classes: string[] = []
-  const sizes = ['focus:ring-4', 'font-medium', 'rounded-lg']
+  const sizes = ['focus:ring-4', 'font-medium', 'rounded-base']
   let addSizes: string[] = []
 
   if (isBorder) {
@@ -24,7 +24,7 @@ export function buttonClass(
           'dark:text-blue-500',
           'dark:hover:text-white',
           'dark:hover:bg-blue-500',
-          'dark:focus:ring-blue-800'
+          'dark:focus:ring-blue-800',
         ]
         break
 
@@ -41,7 +41,7 @@ export function buttonClass(
           'dark:border-warning-300',
           'dark:text-warning-300',
           'dark:hover:text-gray-800',
-          'dark:focus:ring-warning-800'
+          'dark:focus:ring-warning-800',
         ]
         break
     }
@@ -55,7 +55,7 @@ export function buttonClass(
           'focus:ring-primary-300',
           'dark:bg-primary-600',
           'dark:hover:bg-primary-700',
-          'dark:focus:ring-primary-800'
+          'dark:focus:ring-primary-800',
         ]
         break
 
@@ -67,7 +67,7 @@ export function buttonClass(
           'focus:ring-danger-300',
           'dark:bg-danger-600',
           'dark:hover:bg-danger-700',
-          'dark:focus:ring-danger-900'
+          'dark:focus:ring-danger-900',
         ]
         break
 
@@ -80,7 +80,7 @@ export function buttonClass(
           'dark:bg-warning-300',
           'dark:text-gray-800',
           'dark:hover:bg-warning-400',
-          'dark:focus:ring-warning-800'
+          'dark:focus:ring-warning-800',
         ]
         break
 
@@ -104,7 +104,7 @@ export function buttonClass(
           'dark:hover:text-white',
           'dark:hover:bg-gray-700',
           'dark:hover:border-gray-600',
-          'dark:focus:ring-gray-700'
+          'dark:focus:ring-gray-700',
         ]
         break
 
@@ -122,7 +122,7 @@ export function buttonClass(
           'dark:border-gray-600',
           'dark:hover:bg-gray-700',
           'dark:hover:border-gray-600',
-          'dark:focus:ring-gray-700'
+          'dark:focus:ring-gray-700',
         ]
         break
     }
@@ -174,7 +174,7 @@ export function badgeClass(
   if (isRound) {
     defaults.push('rounded-full')
   } else {
-    defaults.push('rounded-sm')
+    defaults.push('rounded')
   }
 
   switch (type) {
@@ -189,7 +189,7 @@ export function badgeClass(
         'bg-warning-100',
         'text-warning-800',
         'dark:bg-warning-900',
-        'dark:text-warning-300'
+        'dark:text-warning-300',
       ]
       if (isBorder) classes.push('border-warning-300')
       if (isLink) classes.push('hover:bg-warning-200', 'dark:bg-gray-700')
@@ -206,7 +206,7 @@ export function badgeClass(
         'bg-primary-100',
         'text-primary-800',
         'dark:bg-primary-900',
-        'dark:text-primary-300'
+        'dark:text-primary-300',
       ]
       if (isBorder) classes.push('border-primary-400')
       if (isLink) classes.push('hover:bg-primary-200', 'dark:bg-gray-700')

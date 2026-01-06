@@ -110,7 +110,7 @@ export default defineComponent({
       () => props.modelValue,
       (value) => {
         inputValue.value = value
-      },
+      }
     )
 
     watch(inputValue, (value) => {
@@ -161,7 +161,7 @@ export default defineComponent({
       :type="inputType"
       @blur="$emit('blur', inputValue)"
       :rows="dynamicRows"
-      class="block p-2.5 w-full text-lg text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+      class="block p-2.5 w-full text-lg text-gray-900 bg-gray-50 rounded-base border border-gray-300 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
       :class="{
         'border-gray-300': !errorText,
         'bg-red-50 border-red-500 text-red-900 placeholder-red-700 focus:ring-red-500 focus:border-red-500 dark:text-red-500 dark:placeholder-red-500 dark:border-red-500':
@@ -175,7 +175,7 @@ export default defineComponent({
       ref="inputRef"
       @blur="$emit('blur', inputValue)"
       type="text"
-      class="bg-gray-50 border text-gray-900 text-lg rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
+      class="bg-gray-50 border text-gray-900 text-lg rounded-base focus:ring-blue-500 focus:border-blue-500 block p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
       :class="inputClassStr"
     />
     <button

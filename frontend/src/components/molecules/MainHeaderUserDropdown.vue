@@ -10,8 +10,8 @@ export default defineComponent({
   props: {
     username: {
       type: String,
-      required: true
-    }
+      required: true,
+    },
   },
 
   setup(_, context) {
@@ -24,9 +24,9 @@ export default defineComponent({
     })
 
     return {
-      signOut
+      signOut,
     }
-  }
+  },
 })
 </script>
 
@@ -37,7 +37,7 @@ export default defineComponent({
     aria-expanded="false"
     data-dropdown-toggle="user-dropdown"
     data-dropdown-placement="bottom"
-    class="max-w-48 inline-flex items-center gap-2 text-gray-500 bg-white border border-gray-300 focus:outline-none hover:bg-gray-100 focus:ring-4 focus:ring-gray-200 font-medium rounded-lg text-base px-3 py-2 mr-2 mb-2 mt-2 dark:bg-gray-800 dark:text-white dark:border-gray-600 dark:hover:bg-gray-700 dark:hover:border-gray-600 dark:focus:ring-gray-700"
+    class="max-w-48 inline-flex items-center gap-2 text-gray-500 bg-white border border-gray-300 focus:outline-none hover:bg-gray-100 focus:ring-4 focus:ring-gray-200 font-medium rounded-base text-base px-3 py-2 mr-2 mb-2 mt-2 dark:bg-gray-800 dark:text-white dark:border-gray-600 dark:hover:bg-gray-700 dark:hover:border-gray-600 dark:focus:ring-gray-700"
   >
     <FontAwesomeIcon
       class="w-6 h-6 shrink-0"
@@ -48,7 +48,7 @@ export default defineComponent({
   </button>
   <!-- Dropdown menu -->
   <div
-    class="hidden z-50 my-1 text-base list-none bg-white divide-y divide-gray-100 rounded-lg shadow-sm dark:bg-gray-700 dark:divide-gray-600"
+    class="hidden z-50 my-1 text-base list-none bg-white divide-y divide-gray-100 rounded-base shadow-sm dark:bg-gray-700 dark:divide-gray-600"
     id="user-dropdown"
   >
     <div class="px-4 py-3">

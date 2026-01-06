@@ -24,7 +24,7 @@ export default defineComponent({
     <div class="mt-12 mx-auto w-full">
       <div class="space-y-6">
         <div
-          class="rounded-lg border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800"
+          class="rounded-base border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800"
         >
           <div class="space-y-4 md:flex md:items-center md:justify-between md:gap-6 md:space-y-0">
             <RouterLink
