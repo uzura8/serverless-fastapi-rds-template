@@ -52,7 +52,7 @@ def get_delete_item_tag_use_case(
     tag_repo: TagRepository = Depends(get_tag_repository),
 ) -> DeleteItemTag:
     """DELETE /tags/{tag_id}/items/{itemCode} 用"""
-    return DeleteItemTag(session=session, repo=repo)
+    return DeleteItemTag(session=session, repo=repo, tag_repo=tag_repo)
 
 
 def get_create_item_tags_batch_use_case(

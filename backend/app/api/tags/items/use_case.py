@@ -64,9 +64,9 @@ class ListTagItems:
 class CreateItemTag:
     def __init__(
         self,
-        session: AsyncSession = Depends(get_session),
-        repo: ItemTagRepository = Depends(ItemTagRepository),
-        tag_repo: TagRepository = Depends(TagRepository),
+        session: AsyncSession,
+        repo: ItemTagRepository,
+        tag_repo: TagRepository,
     ) -> None:
         self.session = session
         self.repo = repo
@@ -80,9 +80,9 @@ class CreateItemTag:
 class DeleteItemTag:
     def __init__(
         self,
-        session: AsyncSession = Depends(get_session),
-        repo: ItemTagRepository = Depends(ItemTagRepository),
-        tag_repo: TagRepository = Depends(TagRepository),
+        session: AsyncSession,
+        repo: ItemTagRepository,
+        tag_repo: TagRepository,
     ) -> None:
         self.session = session
         self.repo = repo
@@ -92,17 +92,17 @@ class DeleteItemTag:
         await get_tag_or_404(self.tag_repo, tag_id)
         deleted = await self.repo.delete_by_unique(item_code=item_code, tag_id=tag_id)
         if not deleted:
-            raise NotFound("Tag not found")
+            raise NotFound("ItemTag not found")
         await self.session.commit()
 
 
 class CreateItemTagsBatch:
     def __init__(
         self,
-        session: AsyncSession = Depends(get_session),
-        repo: ItemTagRepository = Depends(ItemTagRepository),
-        tag_repo: TagRepository = Depends(TagRepository),
-        item_repo: ItemRepository = Depends(ItemRepository),
+        session: AsyncSession,
+        repo: ItemTagRepository,
+        tag_repo: TagRepository,
+        item_repo: ItemRepository,
     ) -> None:
         self.session = session
         self.repo = repo
@@ -137,9 +137,9 @@ class CreateItemTagsBatch:
 class DeleteItemTagsBatch:
     def __init__(
         self,
-        session: AsyncSession = Depends(get_session),
-        repo: ItemTagRepository = Depends(ItemTagRepository),
-        tag_repo: TagRepository = Depends(TagRepository),
+        session: AsyncSession,
+        repo: ItemTagRepository,
+        tag_repo: TagRepository,
     ) -> None:
         self.session = session
         self.repo = repo
