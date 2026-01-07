@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 # from fastapi.security import APIKeyHeader
+# from .health.views import router as health_router
 from .plannings.views import router as plannings_router
 from .catalogs.views import router as catalogs_router
 from .catalog_items.views import router as catalog_items_router
@@ -17,6 +18,7 @@ from .tags.views import router as tags_router
 
 router = APIRouter()
 
+# router.include_router(health_router)
 router.include_router(plannings_router)
 router.include_router(catalogs_router)
 router.include_router(catalog_items_router)
