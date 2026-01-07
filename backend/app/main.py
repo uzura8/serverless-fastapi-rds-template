@@ -29,14 +29,18 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-
-cors_str = os.environ.get('CORS_ACCEPT_ORIGINS', '')
-CORS_ACCEPT_ORIGINS = cors_str.split(',') if cors_str else []
+cors_str = (os.environ.get("CORS_ACCEPT_ORIGINS") or "").strip()
+if cors_str:
+    allow_origins = [s.strip() for s in cors_str.split(",") if s.strip()]
+    allow_credentials = True
+else:
+    allow_origins = ["*"]
+    allow_credentials = False
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=CORS_ACCEPT_ORIGINS,
-    allow_credentials=True,  # Accepts header for Cookie / Authorization
+    allow_origins=allow_origins,
+    allow_credentials=allow_credentials,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
     # expose_headers=["X-Total-Count"], #  Set this if you want to expose custom headers
