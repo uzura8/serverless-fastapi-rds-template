@@ -8,6 +8,7 @@ service: ${file(./config/stages/common.yml):service}
 frameworkVersion: "4"
 
 plugins:
+  # - serverless-python-requirements
   - serverless-deployment-bucket
   - serverless-prune-plugin
   - serverless-domain-manager
@@ -36,8 +37,19 @@ custom:
     usePoetry: true #  Set true to use Poetry for dependency management
     dockerizePip: true # （optional）Build binaries in a Docker container to ensure compatibility with AWS Lambda
     layer: true # （optional）Create a Lambda Layer for the dependencies
-    strip: true # (optional) Strip debug symbols from the dependencies to reduce size
-    slim: true # （optional）Slim down the dependencies to reduce size
+    strip: false # (optional) Strip debug symbols from the dependencies to reduce size
+    slim: false # （optional）Slim down the dependencies to reduce size
+    slimPatterns:
+      - "**/*.pyc"
+      - "**/__pycache__/**"
+      - "**/*.pyo"
+      - "**/*.so.debug"
+      - "**/tests/**"
+      - "**/test/**"
+      - "**/testing/**"
+      - "**/docs/**"
+      - "**/doc/**"
+      - "**/*.egg-info/**" # egg-info は消してOK
     poetryWithoutGroups: # (optional) Specify Poetry groups to exclude
       - dev
     # noDeploy: # not required on using Poetry
@@ -118,7 +130,7 @@ package:
     - "!package-lock.json"
     - "!requirements-dev.txt"
     - "!.dynamodb/**"
-    - "!**/tags"
+    - "!tags"
     - "!**/.DS_Store"
     - "!develop/**"
     - "!app/bin/**"
@@ -143,8 +155,29 @@ functions:
           path: /{proxy+}
           method: ANY
     vpc:
-      securityGroupIds: ${file(${self:custom.stageConfigFileName}):vpc.securityGroupIdsPublic}
-      subnetIds: ${file(${self:custom.stageConfigFileName}):vpc.subnetIdsPublic}
+      securityGroupIds: ${file(${self:custom.stageConfigFileName}):vpc.securityGroupIdsPrivateLambda}
+      subnetIds: ${file(${self:custom.stageConfigFileName}):vpc.subnetIdsPrivateLambda}
+
+  migrate:
+    handler: app.lambda.migrate.handler
+    name: ${self:service}-${self:provider.stage}-migrate
+    layers:
+      - { Ref: PythonRequirementsLambdaLayer }
+    memorySize: ${file(${self:custom.stageConfigFileName}):migrateConf.memorySize}
+    timeout: ${file(${self:custom.stageConfigFileName}):migrateConf.timeout}
+    reservedConcurrency: 1 # 同時実行数を1に制限(排他制御)
+    environment:
+      ALLOW_MIGRATION: ${file(${self:custom.stageConfigFileName}):migrateConf.enabled}
+    vpc:
+      securityGroupIds: ${file(${self:custom.stageConfigFileName}):vpc.securityGroupIdsPrivateLambda}
+      subnetIds: ${file(${self:custom.stageConfigFileName}):vpc.subnetIdsPrivateLambda}
+
+  # ping:
+  #   handler: app.lambda.ping.handler
+  #   events:
+  #     - http:
+  #         path: /ping
+  #         method: GET
 
 resources:
   Resources:
@@ -158,4 +191,4 @@ resources:
               - Ref: "AWS::Region"
               - ".s3"
         VpcId: ${file(${self:custom.stageConfigFileName}):vpc.vpcId}
-        RouteTableIds: ${file(${self:custom.stageConfigFileName}):vpc.routeTableIdsPublic}
+        RouteTableIds: ${file(${self:custom.stageConfigFileName}):vpc.routeTableIdsPrivateLambda}

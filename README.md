@@ -227,6 +227,16 @@ export AWS_REGION="ap-northeast-1"
 npx sls deploy --stage target-env --verbose
 ```
 
+Migrate DB schema
+
+```bash
+# Update to latest revision
+npx sls invoke -f migrate --stage dev --log --data '{"revision":"head"}'
+
+# Upgrade by +1 revision
+npx sls invoke -f migrate --stage dev --log --data '{"revision":"+1"}'
+```
+
 ## Deploy Frontend Resources
 
 ### Set Environment Variables
@@ -280,7 +290,9 @@ app/
 │   ├── main.py       # Main entry point for CLI commands
 │   └── importer.py     # Importer CLI command
 ├── core/               # Core modules
-│   └── config/         # Configurations
+│   ├── config/         # Configurations
+│   ├── auth/           # Authentication
+│   └── errors.py       # Error definitions
 ├── db/                 # DBインフラ層
 │   ├── base.py         # Declarative Base Definition
 │   ├── session.py      # Database connection
@@ -464,18 +476,43 @@ cd (project_root/)backend
 poetry run alembic init migrations
 ```
 
-##### Create Migration Script
+#### Create Migration Script
 
 ```bash
-cd (project_root/)backend
 poetry run alembic revision --autogenerate -m "your-migration-message"
 ```
 
-##### Apply Migration
+#### Apply Migration
+
+```bash
+poetry run alembic upgrade head
+```
+
+**Other way: Project CLI (Typer)**
+
+```bash
+poetry run python -m app.cli.main db upgrade head
+```
+
+#### Check Migration Status (Optional)
+
+Show current revision (DB state)
 
 ```bash
 cd (project_root/)backend
-poetry run alembic upgrade head
+poetry run python -m app.cli.main db current
+```
+
+Show heads (latest revision in code)
+
+```bash
+poetry run python -m app.cli.main db heads
+```
+
+Show history (revision chain)
+
+```bash
+poetry run python -m app.cli.main db history
 ```
 
 ### Test

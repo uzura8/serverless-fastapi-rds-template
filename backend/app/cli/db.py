@@ -1,3 +1,4 @@
+# app/cli/db.py
 import asyncio
 from pathlib import Path
 
@@ -46,7 +47,14 @@ async def _drop_db_async():
 
 @app.command("upgrade")
 def upgrade(revision: str = typer.Argument("head")):
-    """alembic upgrade（デフォルト: head）"""
+    """
+    Alembic migration を指定 revision まで適用する（alembic upgrade）。
+    - 省略時は最新（head）まで適用する
+    - 例:
+      - db upgrade head        # 最新まで適用
+      - db upgrade +1          # 1つ進める
+      - db upgrade <revision>  # 特定revisionまで適用
+    """
     cfg = _alembic_cfg()
     alembic_command.upgrade(cfg, revision)
     typer.secho(f"upgrade {revision} 完了", fg=typer.colors.GREEN)
@@ -54,21 +62,33 @@ def upgrade(revision: str = typer.Argument("head")):
 
 @app.command("current")
 def current():
-    """alembic current"""
+    """
+    現在DBに適用されている Alembic revision を表示する（alembic current）。
+    - migration が当たっているか確認したい時に使う
+    - verbose=True のため、現在位置を詳細表示する
+    """
     cfg = _alembic_cfg()
     alembic_command.current(cfg, verbose=True)
 
 
 @app.command("heads")
 def heads():
-    """alembic heads"""
+    """
+    migration の最新 revision（head）を表示する（alembic heads）。
+    - code 側（migrations/versions）の最新状態を確認したい時に使う
+    - DBに適用済みかどうかは current / upgrade で確認する
+    """
     cfg = _alembic_cfg()
     alembic_command.heads(cfg, verbose=True)
 
 
 @app.command("history")
 def history():
-    """alembic history"""
+    """
+    migration の履歴（revision chain）を表示する（alembic history）。
+    - 過去のrevisionや分岐状況を確認したい時に使う
+    - verbose=True のため、詳細表示する
+    """
     cfg = _alembic_cfg()
     alembic_command.history(cfg, verbose=True)
 

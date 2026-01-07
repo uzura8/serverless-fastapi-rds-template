@@ -20,6 +20,7 @@ fastapi-pagination = "^0.13.3"
 cryptography        = ">=43,<44"
 PyMySQL             = ">=1.1.0,<2.0.0"
 firebase-admin = "^7.1.0"
+alembic = "^1.17.2"
 
 [tool.poetry.group.dev.dependencies]
 uvicorn           = "^0.34.3"
@@ -27,7 +28,6 @@ httpx             = "^0.28.1"
 pytest            = "^8.3.5"
 pytest-asyncio    = "^1.0.0"
 aiosqlite         = "^0.21.0"
-alembic = "^1.17.2"
 
 [tool.poetry.scripts]
 pal-items-cli              = "app.cli.main:main"

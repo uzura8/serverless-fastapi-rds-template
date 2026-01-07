@@ -18,6 +18,11 @@ appConf:
   lambdaInsights: true
   provisionedConcurrency: 0
 
+migrateConf:
+  enabled: "false" # Set "true" to enable migration function
+  memorySize: 1024 # MB
+  timeout: 900 # s
+
 vpc:
   vpcId: vpc-xxxxxxxxxxxxxxxxx
   securityGroupIdsPublic:

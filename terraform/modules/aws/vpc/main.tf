@@ -208,3 +208,16 @@ resource "aws_route_table_association" "private_lambda1" {
   subnet_id      = aws_subnet.private_lambda1.id
   route_table_id = aws_route_table.private_lambda1_rt.id
 }
+
+output "lambda_private_subnet_ids" {
+  value = [aws_subnet.private_lambda1.id]
+}
+
+output "lambda_security_group_id" {
+  value = aws_security_group.private_lambda_sg.id
+}
+
+output "lambda_private_route_table_id" {
+  value = aws_route_table.private_lambda1_rt.id
+}
+
