@@ -60,6 +60,44 @@ export function useAuthHandler() {
     }
   }
 
+  function assertAllowedDomain(email: string) {
+    const domain = (email || '').split('@')[1] || ''
+    const allowed = config.firebase.allowedDomains as readonly string[]
+    return allowed.includes(domain)
+  }
+
+  async function signInWithEmailPassword(args: {
+    email: string
+    password: string
+    redirectTo?: string
+    forceClaims?: boolean
+  }) {
+    if (authBusy.value) return
+    authBusy.value = true
+    globalLoader.updateLoading(true)
+
+    try {
+      const { email, password, redirectTo = '/', forceClaims = false } = args
+      const cred = await FirebaseApi.signIn(email, password)
+
+      // ドメイン制限を email/password にも適用したいなら
+      if (!assertAllowedDomain(cred.user.email || '')) {
+        await FirebaseApi.signOut()
+        userStore.reset()
+        notify(t('msg.emailDomainNotAllowed'), 'error')
+        return
+      }
+
+      await setMemberStore(cred, forceClaims)
+      await router.push(redirectTo)
+    } catch (e) {
+      handleError(e, false, 'signInWithEmailPassword')
+    } finally {
+      globalLoader.updateLoading(false)
+      authBusy.value = false
+    }
+  }
+
   async function signInWithGoogle() {
     if (authBusy.value) return
     authBusy.value = true
@@ -103,7 +141,10 @@ export function useAuthHandler() {
   }
 
   return {
+    authBusy,
+    signInWithEmailPassword,
     signInWithGoogle,
     signOut,
+    forceRefreshAuthState,
   }
 }
